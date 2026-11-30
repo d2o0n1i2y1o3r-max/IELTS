@@ -6,7 +6,7 @@ import Link from 'next/link';
 import AIMascot, { MascotMood } from '@/components/AIMascot';
 import AITutorVision from '@/components/AITutorVision';
 import type { VisionAnalysisResponse } from '@/app/api/vision/route';
-import { GraduationCap, Mic, MicOff, X, ExternalLink, Send, Volume2 } from 'lucide-react';
+import { GraduationCap, Mic, MicOff, X, ExternalLink, Volume2 } from 'lucide-react';
 
 interface RecognitionInstance {
   lang: string;
@@ -31,7 +31,6 @@ export default function GlobalAITutor() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
-  const [textInput, setTextInput] = useState('');
 
   const pttAllowedRef = useRef(false);
   const recognitionRef = useRef<RecognitionInstance | null>(null);
@@ -278,31 +277,6 @@ export default function GlobalAITutor() {
             onVisionAnalysis={handleVisionResult}
             compact
           />
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!textInput.trim()) return;
-              const q = textInput;
-              setTextInput('');
-              sendMessage(q);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-              placeholder="Ustozga yozing..."
-              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs outline-none"
-            />
-            <button
-              type="submit"
-              disabled={isThinking || !textInput.trim()}
-              className="rounded-xl bg-brand-600 px-3 py-2 text-white disabled:opacity-40"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
         </div>
       )}
 
