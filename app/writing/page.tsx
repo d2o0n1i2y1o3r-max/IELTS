@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { WritingPrompt, WritingTaskType } from '@/lib/types';
-import { PenTool, Clock, FileText, Send, Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
+import { PenTool, Clock, FileText, Send, Sparkles, ArrowRight, AlertCircle, ImagePlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function WritingPage() {
@@ -28,6 +28,7 @@ export default function WritingPage() {
   const [loading, setLoading] = useState(true);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
+  const [writingImage, setWritingImage] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadPrompts() {
@@ -62,8 +63,24 @@ export default function WritingPage() {
     setWritingState('writing');
   };
 
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setEvaluationError('Faqat rasm faylini yuklang.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setEvaluationError('Rasm hajmi 8 MB dan kichik bo‘lishi kerak.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setWritingImage(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async () => {
-    if (!currentWritingPrompt || !writingEssay.trim()) return;
+    if (!currentWritingPrompt || (!writingEssay.trim() && !writingImage)) return;
 
     setEvaluationError(null);
     setWritingState('evaluating');
@@ -75,7 +92,9 @@ export default function WritingPage() {
           essay: writingEssay,
           promptText: currentWritingPrompt.prompt,
           taskType: currentWritingPrompt.taskType,
-          topic: currentWritingPrompt.sampleTopic
+          topic: currentWritingPrompt.sampleTopic,
+          language: 'uz',
+          imageBase64: writingImage
         })
       });
 
@@ -276,13 +295,35 @@ export default function WritingPage() {
             className="w-full h-96 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             disabled={writingState === 'evaluating'}
           />
+          <div className="space-y-3">
+            {writingImage ? (
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={writingImage} alt="Yuklangan Writing javobi" className="w-full max-h-72 object-contain bg-slate-100 dark:bg-slate-800" />
+                <button
+                  type="button"
+                  onClick={() => setWritingImage(null)}
+                  className="absolute top-3 right-3 p-2 rounded-full bg-red-500 text-white shadow"
+                  aria-label="Rasmni olib tashlash"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer hover:border-brand-500 hover:text-brand-600">
+                <ImagePlus className="w-4 h-4" />
+                Qo‘l yozuvi yoki ekrandagi essay rasmini yuklash
+                <input type="file" accept="image/*" capture="environment" onChange={handleImageUpload} className="hidden" />
+              </label>
+            )}
+          </div>
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Target: {currentWritingPrompt.minWords}-{currentWritingPrompt.maxWords} words
             </span>
             <button
               onClick={handleSubmit}
-              disabled={writingState !== 'writing' || wordCount < currentWritingPrompt.minWords}
+              disabled={writingState !== 'writing' || (!writingImage && wordCount < currentWritingPrompt.minWords)}
               className="flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white font-bold rounded-2xl shadow-md transition-all text-sm"
             >
               {writingState === 'evaluating' ? (

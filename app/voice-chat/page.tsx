@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import AIMascot from '@/components/AIMascot';
+import AITutorVision from '@/components/AITutorVision';
 import { useMascotMood } from '@/hooks/useMascotMood';
 import DemoBlockModal from '@/components/DemoBlockModal';
 import ModelSelector from '@/components/ModelSelector';
@@ -83,6 +84,7 @@ export default function VoiceChatPage() {
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, voiceState]);
+
 
   const initEchoCancellationMedia = useCallback(async () => {
     if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
@@ -235,6 +237,18 @@ export default function VoiceChatPage() {
       isRecognitionRunningRef.current = false;
     }
   }, []);
+
+  useEffect(() => {
+    const handlePushToTalk = (event: KeyboardEvent) => {
+      if (event.code !== 'Space') return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches('input, textarea, [contenteditable="true"]')) return;
+      event.preventDefault();
+      startListening();
+    };
+    window.addEventListener('keydown', handlePushToTalk);
+    return () => window.removeEventListener('keydown', handlePushToTalk);
+  }, [startListening]);
 
   const speakWithBrowserTTS = useCallback((text: string) => {
     stopRecognition();
@@ -528,6 +542,16 @@ export default function VoiceChatPage() {
     };
   }, []);
 
+  const handleVisionResult = useCallback((text: string) => {
+    isProcessingRef.current = false;
+    setMessages(prev => [
+      ...prev,
+      { id: `vision-${Date.now()}`, role: 'assistant', content: text },
+    ]);
+    updateMood('calm');
+    speakResponse(text);
+  }, [speakResponse, updateMood]);
+
   const stopConversation = () => {
     shouldRestartRef.current = false;
     isSpeakingRef.current = false;
@@ -615,9 +639,14 @@ export default function VoiceChatPage() {
 
       {/* 1. Large Mascot centered in the screen */}
       <div className="flex flex-col items-center justify-center w-full my-auto space-y-8">
-        <div className="relative flex items-center justify-center p-8 bg-white/40 dark:bg-slate-900/40 rounded-full shadow-lg border border-slate-200/50 dark:border-slate-800/50 backdrop-blur-sm">
+        <button
+          type="button"
+          onPointerDown={() => startListening()}
+          aria-label="Mikrofonni yoqish yoki suhbatga gapirish"
+          className="relative flex items-center justify-center p-8 bg-white/40 dark:bg-slate-900/40 rounded-full shadow-lg border border-slate-200/50 dark:border-slate-800/50 backdrop-blur-sm"
+        >
           <AIMascot mood={mood} isThinking={voiceState === 'processing'} className="w-48 h-48 sm:w-64 sm:h-64" />
-        </div>
+        </button>
 
         {/* Status Indicators Container */}
         <div className="flex flex-col items-center text-center space-y-4 max-w-md w-full">
@@ -689,6 +718,14 @@ export default function VoiceChatPage() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="w-full max-w-md mt-6">
+        <AITutorVision
+          language={selectedLang}
+          onResult={handleVisionResult}
+          compact
+        />
       </div>
 
       {/* Exception Control: End / Resume Conversation Button */}
