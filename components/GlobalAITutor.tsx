@@ -173,8 +173,14 @@ export default function GlobalAITutor() {
     };
   }, [open, isTouchDevice, startListening, stopListening]);
 
-  // Hide on dedicated /ai-tutor page or /auth or active lesson player
-  if (pathname === '/ai-tutor' || pathname === '/auth' || pathname?.startsWith('/learn/lesson/')) {
+  // Hide on dedicated full-screen / auth / active lesson pages
+  if (
+    pathname === '/ai-tutor' ||
+    pathname === '/ai-live' ||
+    pathname === '/voice-only' ||
+    pathname === '/auth' ||
+    pathname?.startsWith('/learn/lesson/')
+  ) {
     return null;
   }
 

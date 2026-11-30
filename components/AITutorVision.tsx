@@ -52,6 +52,7 @@ export default function AITutorVision({
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setSource(null);
+    setStatus('');
   }, []);
 
   useEffect(() => () => stop(), [stop]);
@@ -112,7 +113,7 @@ export default function AITutorVision({
     }
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 15, max: 30 } },
+        video: { displaySurface: 'monitor', frameRate: { ideal: 15, max: 30 } } as MediaTrackConstraints,
         audio: false,
       });
       await attachStream(stream, 'screen');
@@ -158,7 +159,7 @@ export default function AITutorVision({
             assignedTask,
             task:
               mode === 'screen-watch'
-                ? 'Identify which app/screen the student is currently looking at, check if they are doing their IELTS assignment or distracted (YouTube/Telegram/games/ChatGPT), and scold if distracted or using AI.'
+                ? 'Identify EVERY visible app or window on screen. If the student is NOT studying IELTS (YouTube, Telegram, Instagram, TikTok, Games, ChatGPT/AI, Movies, Idle desktop), set onTask=false, emotion="angry", and ask them directly: "Nima uchun bunday qilyapsan? Nima uchun dars qilmayapsan?"'
                 : 'Check this uploaded/captured student IELTS work thoroughly. Identify exact mistakes ("mana bu yerda xato bor"), check whether it was written by ChatGPT/AI, and evaluate.',
           }),
         });
@@ -219,7 +220,7 @@ export default function AITutorVision({
       if (!analyzing) {
         captureAndAnalyze('screen-watch');
       }
-    }, 25000);
+    }, 10000);
     return () => clearInterval(timer);
   }, [source, autoWatch, analyzing, captureAndAnalyze]);
 
@@ -265,7 +266,7 @@ export default function AITutorVision({
                 onChange={(e) => setAutoWatch(e.target.checked)}
                 className="accent-brand-600"
               />
-              Avto-nazorat (25s)
+              Avto-nazorat (10s)
             </label>
           )}
           {source === 'camera' && (

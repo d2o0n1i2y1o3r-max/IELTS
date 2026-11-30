@@ -20,6 +20,8 @@ import {
   ExternalLink,
   LogOut,
   GraduationCap,
+  Settings,
+  Maximize2,
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -70,6 +72,7 @@ export default function Navbar() {
       title: 'SUN\'IY INTELLEKT',
       items: [
         { href: '/ai-tutor', label: 'AI Ustoz', icon: GraduationCap },
+        { href: '/ai-live', label: 'Katta Ekran AI', icon: Maximize2 },
         { href: '/mascot', label: 'AI Maskot', icon: Bot },
         { href: '/voice-chat', label: 'Ovozli suhbat', icon: PhoneCall },
         {
@@ -83,6 +86,7 @@ export default function Navbar() {
     {
       title: 'HISOB VA BOSHQARUV',
       items: [
+        { href: '/settings', label: 'Sozlamalar', icon: Settings },
         { href: '/history', label: t('nav.history') || 'Tarix va Tahlil', icon: History },
         { href: '/admin', label: 'Admin', icon: ShieldCheck },
       ],

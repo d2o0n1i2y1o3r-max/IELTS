@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import AIMascot, { MascotMood } from '@/components/AIMascot';
 import AITutorVision from '@/components/AITutorVision';
+import { useAITutorMonitor } from '@/components/AITutorMonitorProvider';
 import type { VisionAnalysisResponse, VisionErrorItem } from '@/app/api/vision/route';
 import {
   AlertCircle,
@@ -11,10 +13,12 @@ import {
   Headphones,
   ImagePlus,
   LoaderCircle,
+  Maximize2,
   Mic,
   MicOff,
   PenTool,
   RotateCcw,
+  Settings,
   ShieldAlert,
   Sparkles,
   Volume2,
@@ -179,9 +183,21 @@ export default function AITutorPage() {
   const [startScreenSignal, setStartScreenSignal] = useState(0);
   const [startCameraSignal, setStartCameraSignal] = useState(0);
 
+  const { startScreenMonitor, lastDetectedApp, lastWarning, lastEmotion } = useAITutorMonitor();
+
   // Task accountability timer (scold if idle/not submitted after deadline or on check)
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [taskSubmittedOnce, setTaskSubmittedOnce] = useState(false);
+
+  useEffect(() => {
+    if (lastWarning) {
+      setEmotion(lastEmotion || 'angry');
+      setDetectedApp(lastDetectedApp || '');
+      setFeedback(lastWarning);
+    } else if (lastDetectedApp) {
+      setDetectedApp(lastDetectedApp);
+    }
+  }, [lastWarning, lastDetectedApp, lastEmotion]);
 
   const recognitionRef = useRef<RecognitionInstance | null>(null);
   const baseAnswerRef = useRef('');
@@ -728,18 +744,14 @@ export default function AITutorPage() {
     }
   };
 
-  const handlePermissionChoice = (allow: boolean) => {
+  const handlePermissionChoice = async (allow: boolean) => {
     const val = allow ? 'granted' : 'denied';
     setScreenPref(val);
     if (typeof window !== 'undefined') {
       localStorage.setItem('ielts_tutor_screen_pref', val);
     }
     if (allow) {
-      setStartScreenSignal((s) => s + 1);
-      speakWithEmotion(
-        "Ajoyib! Endi butun ekraningizni tanlang — shunda qaysi ilovaga kirsangiz ham ko'rib turaman.",
-        'happy'
-      );
+      await startScreenMonitor();
     } else {
       speakWithEmotion("Tushunarli. Istagan paytda rasm tashlashingiz yoki kamerani yoqishingiz mumkin.", 'calm');
     }
@@ -791,6 +803,22 @@ export default function AITutorPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/ai-live"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:brightness-110 transition"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            Katta Ekran AI
+          </Link>
+
+          <Link
+            href="/settings"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Sozlamalar
+          </Link>
+
           <button
             type="button"
             onClick={() => {

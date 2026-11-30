@@ -36,31 +36,31 @@ function getLangName(lang?: string) {
 function buildLocalizedScold(lang: string, reason: 'ai' | 'distracted' | 'incomplete', detectedApp?: string): string {
   if (lang === 'ru') {
     if (reason === 'ai') {
-      return "Стоп! Я вижу, что это написано с помощью ChatGPT или другого ИИ! На экзамене IELTS никто не напишет эссе за тебя. Не обманывай себя — удали это и выполни задание САМ!";
+      return "Стоп! Почему ты используешь ChatGPT или другой ИИ?! Зачем ты так делаешь? На экзамене IELTS никто тебе не поможет! Удали это и пиши САМ!";
     }
     if (reason === 'distracted') {
-      return `Эй! Почему у тебя открыто "${detectedApp || 'постороннее приложение'}" вместо задания IELTS?! Немедленно закрой и вернись к учёбе!`;
+      return `Эй! У тебя открыто "${detectedApp || 'постороннее приложение'}"! Почему ты так делаешь?! Почему ты не занимаешься уроком?! Немедленно закрой и вернись к IELTS!`;
     }
-    return "Задание не выполнено! Нельзя лениться, если хочешь высокий балл IELTS. Садись и напиши ответ прямо сейчас!";
+    return "Почему ты не делаешь урок?! Почему ты так бездельничаешь?! Нельзя лениться, садись и выполняй задание прямо сейчас!";
   }
 
   if (lang === 'en') {
     if (reason === 'ai') {
-      return "Stop right there! This clearly came from ChatGPT or an AI tool. You will not have ChatGPT in the real IELTS exam hall. Stop cheating yourself and write your own answer honestly!";
+      return "Stop! Why are you using ChatGPT or AI?! Why are you doing this instead of learning yourself?! Erase it and write your own answer now!";
     }
     if (reason === 'distracted') {
-      return `Hey! Why are you on "${detectedApp || 'a distracting app'}" instead of doing your IELTS task?! Close that immediately and get back to work!`;
+      return `Hey! You are in "${detectedApp || 'another app'}"! Why are you doing this?! Why aren't you studying your lesson?! Close it and get back to IELTS right now!`;
     }
-    return "You haven't completed the assigned task! Stop wasting time and start working on your IELTS assignment right now.";
+    return "Why aren't you doing your lesson?! Why are you wasting time?! Start working on your IELTS task immediately!";
   }
 
   if (reason === 'ai') {
-    return "To'xta! Bu ishni ChatGPT yoki boshqa AI yozib bergani shundoq ko'rinib turibdi! Haqiqiy IELTS imtihonida ChatGPT senga yordam bermaydi. O'zingni aldamagin — hoziroq o'chirib, O'ZING halol bajar!";
+    return "To'xta! Nima uchun ChatGPT yoki boshqa AI ishlatyapsan?! Nima uchun bunday qilyapsan?! Nima uchun o'zing dars qilmayapsan?! Haqiqiy IELTS imtihonida ChatGPT bo'lmaydi! Hoziroq o'chirib, O'ZING bajar!";
   }
   if (reason === 'distracted') {
-    return `Hoy! IELTS vazifasini bajarish o'rniga nima uchun "${detectedApp || 'boshqa ilova'}"da o'tiribsan?! Darhol yopib, darsga qayt!`;
+    return `Hoy! Hozir "${detectedApp || 'boshqa ilova'}"da nima qilib o'tiribsan?! Nima uchun bunday qilyapsan?! Nima uchun dars qilmayapsan?! Darhol yopib, IELTS vazifangga qayt!`;
   }
-  return "Berilgan vazifa bajarilmagan! Bunday dangasalik bilan IELTS'dan yaxshi ball ololmaysan. Hoziroq o'tirib vazifani bajar!";
+  return "Nima uchun bunday qilyapsan?! Nima uchun dars qilmayapsan?! Berilgan vazifa hali ham bajarilmagan! Hoziroq o'tirib ishla!";
 }
 
 export async function POST(request: Request) {
@@ -82,8 +82,8 @@ You MUST respond STRICTLY in ${langName} (for all text fields) and return ONLY v
 
 Your job when inspecting this image (which may be a live shared screen, a webcam capture of a notebook/student, or an uploaded photo of handwritten/typed IELTS work):
 1. Identify what app, website, or content is visible ("detectedApp": e.g. "IELTSPrep", "Handwritten Notebook", "YouTube", "Telegram", "Instagram", "Game", "ChatGPT / AI Tool", "Microsoft Word", "Blank / Nothing").
-2. Determine if the student is actually working on the IELTS task ("onTask": true/false, "taskCompleted": true/false).
-   - If the screen shows entertainment/social media/games (YouTube, TikTok, Reels, Telegram chat, games) or the student hasn't written anything on their notebook/screen, mark onTask=false and SCOLD them firmly!
+2. Determine what app or website is visible and whether the student is studying ("onTask": true/false, "taskCompleted": true/false).
+   - If the screen shows ANY non-study app (YouTube, Telegram, Instagram, TikTok, WhatsApp, Discord, Games, Movies, Desktop/Home screen doing nothing, or unrelated browser tabs), set "onTask": false, "emotion": "angry", and in "scoldMessage" strictly name the app and directly ask them: "Nima uchun bunday qilyapsan? Nima uchun dars qilmayapsan?" (or in ${langName}).
 3. CHECK STRICTLY FOR CHATGPT OR OTHER AI TOOLS:
    - Look visually for ChatGPT, OpenAI, Claude, Gemini, Copilot, QuillBot UI, browser tabs, copy-pasted AI formatting, OR robotic AI writing clichés ("delve", "tapestry", "multifaceted", "testament to", "pivotal role", "in today's fast-paced world").
    - If you detect ChatGPT/AI UI or strong AI-written essay hallmarks, set "aiDetected": true, explain why in "aiEvidence", set "emotion": "angry", and write a stern teacher scolding in "scoldMessage"!

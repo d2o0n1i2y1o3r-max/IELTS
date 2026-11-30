@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import i18n from '@/lib/i18n';
 import { useAppStore } from '@/lib/store';
+import { AITutorMonitorProvider } from '@/components/AITutorMonitorProvider';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -66,5 +67,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <div suppressHydrationWarning>{children}</div>;
+  return (
+    <div suppressHydrationWarning>
+      <AITutorMonitorProvider>{children}</AITutorMonitorProvider>
+    </div>
+  );
 }
