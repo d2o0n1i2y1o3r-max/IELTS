@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ExternalLink,
   LogOut,
+  GraduationCap,
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -68,6 +69,7 @@ export default function Navbar() {
     {
       title: 'SUN\'IY INTELLEKT',
       items: [
+        { href: '/ai-tutor', label: 'AI Ustoz', icon: GraduationCap },
         { href: '/mascot', label: 'AI Maskot', icon: Bot },
         { href: '/voice-chat', label: 'Ovozli suhbat', icon: PhoneCall },
         {
