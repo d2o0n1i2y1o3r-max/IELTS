@@ -38,6 +38,34 @@ function normalizeAnswerText(text: string): string {
     .replace(/\bcan't\b/g, 'cannot');
 }
 
+function normalizeQuestionKey(ex: Exercise): string {
+  const q = (ex.question || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const a = (ex.correctAnswer || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  return `${ex.type}|${q}|${a}`;
+}
+
+function getSeenExerciseSet(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = localStorage.getItem('ielts_seen_exercises');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markExerciseSeen(ex: Exercise) {
+  if (typeof window === 'undefined') return;
+  try {
+    const seen = getSeenExerciseSet();
+    seen.add(ex.id);
+    seen.add(normalizeQuestionKey(ex));
+    const arr = Array.from(seen).slice(-1500);
+    localStorage.setItem('ielts_seen_exercises', JSON.stringify(arr));
+  } catch {}
+}
+
 function checkIsAnswerCorrect(userAns: string, correctAns: string, exerciseType?: string): boolean {
   if (!userAns || !correctAns) return false;
 
@@ -76,7 +104,6 @@ export default function LessonPlayerPage() {
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
   const [showFeedback, setShowFeedback] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
-  const [wrongAnswers, setWrongAnswers] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [startTime, setStartTime] = useState(Date.now());
@@ -126,11 +153,45 @@ export default function LessonPlayerPage() {
           return;
         }
 
-        // Adjust question pool based on Game Mode (5 for Normal, 8 for Gold, 12 for Diamond)
-        const targetCount = Math.min(gameMode.questionCount, (lessonData.exercises || []).length);
+        // Deduplicate & prioritize exercises the user has NOT done before ("bitta bo'lgan mashq qayta bo'lmasin")
+        const seenSet = getSeenExerciseSet();
+        const sessionKeys = new Set<string>();
+        const dedupedLesson: Exercise[] = [];
+        for (const ex of lessonData.exercises || []) {
+          const key = normalizeQuestionKey(ex);
+          if (!sessionKeys.has(key) && !sessionKeys.has(ex.id)) {
+            sessionKeys.add(key);
+            sessionKeys.add(ex.id);
+            dedupedLesson.push(ex);
+          }
+        }
+
+        const isUnseen = (ex: Exercise) => !seenSet.has(ex.id) && !seenSet.has(normalizeQuestionKey(ex));
+        const unseenInLesson = dedupedLesson.filter(isUnseen);
+        const alreadySeenInLesson = dedupedLesson.filter((ex) => !isUnseen(ex));
+
+        // If current lesson lacks enough unseen unique exercises, pull unseen unique ones from same CEFR level
+        const sameLevelExtra: Exercise[] = [];
+        if (unseenInLesson.length < gameMode.questionCount) {
+          for (const other of lessonsData.lessons as Lesson[]) {
+            if (other.id === lessonData.id) continue;
+            if (lessonData.level && other.level !== lessonData.level) continue;
+            for (const ex of other.exercises || []) {
+              const key = normalizeQuestionKey(ex);
+              if (!sessionKeys.has(key) && !sessionKeys.has(ex.id) && isUnseen(ex)) {
+                sessionKeys.add(key);
+                sessionKeys.add(ex.id);
+                sameLevelExtra.push(ex);
+              }
+            }
+          }
+        }
+
+        const orderedPool = [...unseenInLesson, ...sameLevelExtra, ...alreadySeenInLesson];
+        const targetCount = Math.min(gameMode.questionCount, orderedPool.length);
         const configuredLesson: Lesson = {
           ...lessonData,
-          exercises: (lessonData.exercises || []).slice(0, Math.max(targetCount, 5)),
+          exercises: orderedPool.slice(0, Math.max(targetCount, Math.min(5, orderedPool.length))),
         };
 
         // Merge server and local progress
@@ -177,12 +238,7 @@ export default function LessonPlayerPage() {
 
     setResultsMap((prev) => ({ ...prev, [currentExercise.id]: correct }));
     addExerciseResult(currentExercise.id, correct);
-
-    if (!correct) {
-      // Add to wrong answers for re-queue
-      wrongAnswers.push(currentExercise);
-      setWrongAnswers([...wrongAnswers]);
-    }
+    markExerciseSeen(currentExercise);
 
     setSubmitting(false);
   };
@@ -190,19 +246,7 @@ export default function LessonPlayerPage() {
   const handleContinue = () => {
     setShowFeedback(false);
 
-    // Check if we have wrong answers to re-queue
-    if (wrongAnswers.length > 0 && currentExerciseIndex >= (lesson?.exercises.length || 0) - 1) {
-      // Add wrong answers to the end
-      setLesson((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          exercises: [...prev.exercises, ...wrongAnswers],
-        };
-      });
-      setWrongAnswers([]);
-      setCurrentExerciseIndex(currentExerciseIndex + 1);
-    } else if (currentExerciseIndex < (lesson?.exercises.length || 0) - 1) {
+    if (currentExerciseIndex < (lesson?.exercises.length || 0) - 1) {
       setCurrentExerciseIndex(currentExerciseIndex + 1);
     } else {
       // Lesson complete

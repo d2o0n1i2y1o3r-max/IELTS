@@ -188,7 +188,28 @@ export function getLearnLessonsData(): Lesson[] {
     }
     const content = fs.readFileSync(learnLessonsPath, 'utf8');
     const parsed = JSON.parse(content);
-    return parsed.lessons || [];
+    return (parsed.lessons || []).map((lesson: Lesson) => {
+      const seenIds = new Set<string>();
+      const seenExercises = new Set<string>();
+
+      const exercises = (lesson.exercises || []).filter((exercise) => {
+        if (seenIds.has(exercise.id)) return false;
+
+        const normalizedQuestion = (exercise.question || '')
+          .toLowerCase()
+          .trim()
+          .replace(/\s+/g, ' ');
+        const exerciseKey = `${exercise.type}|${normalizedQuestion}|${(exercise.correctAnswer || '').trim().toLowerCase()}`;
+
+        if (seenExercises.has(exerciseKey)) return false;
+
+        seenIds.add(exercise.id);
+        seenExercises.add(exerciseKey);
+        return true;
+      });
+
+      return { ...lesson, exercises };
+    });
   } catch {
     return [];
   }

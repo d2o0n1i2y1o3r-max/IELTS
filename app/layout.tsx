@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Providers from '@/components/Providers';
+import GlobalAITutor from '@/components/GlobalAITutor';
 
 export const metadata: Metadata = {
   title: 'IELTSPrep — AI-Powered IELTS & CEFR Practice',
@@ -40,6 +41,7 @@ export default function RootLayout({
               © 2026 IELTSPrep — AI-Powered IELTS & CEFR Practice.
             </footer>
           </div>
+          <GlobalAITutor />
         </Providers>
       </body>
     </html>
