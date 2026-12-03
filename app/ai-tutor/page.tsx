@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import AIMascot, { MascotMood } from '@/components/AIMascot';
 import { useAITutorMonitor } from '@/components/AITutorMonitorProvider';
+import { speakWithAI, stopAISpeech, transcribeWithMuxlisa } from '@/lib/ai-speech';
 import type { VisionAnalysisResponse, VisionErrorItem } from '@/app/api/vision/route';
 import {
   Camera,
@@ -92,6 +93,9 @@ export default function AITutorPage() {
   const pttAllowedRef = useRef(false);
   const spaceHeldRef = useRef(false);
   const recognitionRef = useRef<RecognitionInstance | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const spokenRef = useRef('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,38 +134,31 @@ export default function AITutorPage() {
     return () => {
       stopCamera();
       recognitionRef.current?.abort?.();
-      window.speechSynthesis?.cancel();
+      try {
+        if (mediaRecorderRef.current?.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {}
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      stopAISpeech();
     };
   }, [stopCamera]);
 
   const speakResponse = useCallback(
     (text: string, mood: MascotMood = 'calm') => {
-      if (!settings.voiceEnabled || typeof window === 'undefined' || !window.speechSynthesis || !text.trim()) {
+      if (!settings.voiceEnabled || !text.trim()) {
+        stopAISpeech();
         return;
       }
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.replace(/[*#`😠🚨❌✅]/g, ''));
-        u.lang = settings.language === 'ru' ? 'ru-RU' : settings.language === 'en' ? 'en-US' : 'uz-UZ';
-        if (mood === 'angry' || mood === 'strict') {
-          u.rate = 1.06;
-          u.pitch = 0.84;
-        } else if (mood === 'happy') {
-          u.rate = 1.0;
-          u.pitch = 1.1;
-        } else {
-          u.rate = 0.96;
-          u.pitch = 1.0;
-        }
-        u.onstart = () => setIsSpeaking(true);
-        u.onend = () => setIsSpeaking(false);
-        u.onerror = () => setIsSpeaking(false);
-        window.speechSynthesis.speak(u);
-      } catch {
-        setIsSpeaking(false);
-      }
+      speakWithAI(text, {
+        language: settings.language,
+        mood,
+        speaker: settings.voiceSpeaker,
+        onStart: () => setIsSpeaking(true),
+        onEnd: () => setIsSpeaking(false),
+      });
     },
-    [settings.voiceEnabled, settings.language]
+    [settings.voiceEnabled, settings.language, settings.voiceSpeaker]
   );
 
   // Give a random IELTS assignment by voice (no exercise cards, no textarea!)
@@ -230,11 +227,69 @@ export default function AITutorPage() {
     try {
       recognitionRef.current?.stop();
     } catch {}
+    try {
+      if (mediaRecorderRef.current?.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      }
+    } catch {}
     setListening(false);
   }, []);
 
+  const startMuxlisaRecorder = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setLiveMessage('Mikrofon qo‘llab-quvvatlanmaydi.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!pttAllowedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      mediaStreamRef.current = stream;
+      mediaChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) mediaChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        setListening(false);
+        const blob = new Blob(mediaChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        mediaChunksRef.current = [];
+        if (blob.size < 400) return;
+        setIsThinking(true);
+        setLiveMessage('Ovoz aniqlanmoqda...');
+        try {
+          const text = await transcribeWithMuxlisa(blob, 'uz');
+          if (text) {
+            await handleSpokenQuery(text);
+          } else {
+            setIsThinking(false);
+            setLiveMessage('Ovoz eshitilmadi, qayta urinib ko‘ring.');
+          }
+        } catch {
+          setIsThinking(false);
+          setLiveMessage('Ovozni tanib bo‘lmadi.');
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setListening(true);
+      setLiveMessage('Eshitmoqda...');
+    } catch {
+      setListening(false);
+      pttAllowedRef.current = false;
+      setLiveMessage('Mikrofon ruxsati berilmadi.');
+    }
+  }, [handleSpokenQuery]);
+
   const startListening = useCallback(() => {
     if (!pttAllowedRef.current || listening || isThinking) return;
+    stopAISpeech();
+    setIsSpeaking(false);
+
     const SpeechRecognition =
       (
         window as Window & {
@@ -245,12 +300,10 @@ export default function AITutorPage() {
       (window as Window & { webkitSpeechRecognition?: RecognitionConstructor }).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      setLiveMessage('Brauzer ovoz tanishni qo‘llab-quvvatlamaydi (Chrome/Edge ishlating).');
+      startMuxlisaRecorder();
       return;
     }
 
-    window.speechSynthesis?.cancel();
-    setIsSpeaking(false);
     spokenRef.current = '';
 
     const rec = new SpeechRecognition();
@@ -287,7 +340,7 @@ export default function AITutorPage() {
       setListening(false);
       pttAllowedRef.current = false;
     }
-  }, [listening, isThinking, settings.language, handleSpokenQuery]);
+  }, [listening, isThinking, settings.language, handleSpokenQuery, startMuxlisaRecorder]);
 
   // Desktop: ONLY holding Space opens mic
   useEffect(() => {

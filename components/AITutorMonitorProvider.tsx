@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { MascotMood } from '@/components/AIMascot';
 import type { VisionAnalysisResponse } from '@/app/api/vision/route';
+import { speakWithAI, stopAISpeech } from '@/lib/ai-speech';
 
 export type MonitorLanguage = 'uz' | 'ru' | 'en';
 
@@ -11,6 +12,7 @@ export interface TutorMonitorSettings {
   strictScolding: boolean;
   checkIntervalSec: 8 | 15 | 25;
   voiceEnabled: boolean;
+  voiceSpeaker: 0 | 1;
   language: MonitorLanguage;
 }
 
@@ -19,6 +21,7 @@ const DEFAULT_SETTINGS: TutorMonitorSettings = {
   strictScolding: true,
   checkIntervalSec: 15,
   voiceEnabled: true,
+  voiceSpeaker: 1,
   language: 'uz',
 };
 
@@ -89,27 +92,17 @@ export function AITutorMonitorProvider({ children }: { children: React.ReactNode
 
   const speakOutLoud = useCallback(
     (text: string, mood: MascotMood = 'calm') => {
-      if (!settings.voiceEnabled || typeof window === 'undefined' || !window.speechSynthesis || !text.trim()) {
+      if (!settings.voiceEnabled || !text.trim()) {
+        stopAISpeech();
         return;
       }
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text.replace(/[*#`😠🚨❌✅]/g, ''));
-        utterance.lang = settings.language === 'ru' ? 'ru-RU' : settings.language === 'en' ? 'en-US' : 'uz-UZ';
-        if (mood === 'angry' || mood === 'strict') {
-          utterance.rate = 1.05;
-          utterance.pitch = 0.84;
-        } else if (mood === 'happy') {
-          utterance.rate = 1.0;
-          utterance.pitch = 1.1;
-        } else {
-          utterance.rate = 0.95;
-          utterance.pitch = 1.0;
-        }
-        window.speechSynthesis.speak(utterance);
-      } catch {}
+      speakWithAI(text, {
+        language: settings.language,
+        mood,
+        speaker: settings.voiceSpeaker,
+      });
     },
-    [settings.voiceEnabled, settings.language]
+    [settings.voiceEnabled, settings.language, settings.voiceSpeaker]
   );
 
   const stopScreenMonitor = useCallback(() => {

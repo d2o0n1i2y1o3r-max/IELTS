@@ -15,77 +15,159 @@ const CYRILLIC_TO_LATIN: Record<string, string> = {
   'Ғ': "G'", 'Қ': 'Q', 'Ҳ': 'H', 'Ў': "O'", 'Ҷ': 'J',
 };
 
-function hasCyrillic(text: string): boolean {
-  return /[а-яёА-ЯЁғқҳўҷҒҚҲЎҶ]/.test(text);
+function cyrillicToLatin(text: string): string {
+  if (!/[а-яёА-ЯЁғқҳўҷҒҚҲЎҶ]/.test(text)) return text;
+  return text
+    .split('')
+    .map((ch) => CYRILLIC_TO_LATIN[ch] ?? ch)
+    .join('');
 }
 
-function cyrillicToLatin(text: string): string {
-  if (!hasCyrillic(text)) return text;
-  return text.split('').map(ch => CYRILLIC_TO_LATIN[ch] ?? ch).join('');
+function cleanSpeechText(raw: string): string {
+  return raw
+    .replace(/[*#`~_<>[\]]/g, ' ')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function synthesizeWithMuxlisa(text: string, speaker: number, apiKey: string) {
+  // Muxlisa Sync TTS v2 enforces a 512-character maximum per request
+  const safeText = cyrillicToLatin(text).slice(0, 500).trim();
+  if (!safeText) return null;
+
+  const response = await fetch('https://service.muxlisa.uz/api/v2/tts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      text: safeText,
+      speaker: speaker === 0 ? 0 : 1,
+      language: 'uz',
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.text().catch(() => '');
+    console.error('[TTS/Muxlisa] error:', response.status, errBody);
+    return null;
+  }
+
+  const audioBuffer = await response.arrayBuffer();
+  return { buffer: audioBuffer, contentType: 'audio/wav' as const };
+}
+
+async function synthesizeWithElevenLabs(
+  text: string,
+  emotion: string,
+  apiKey: string,
+  voiceId: string
+) {
+  const isStrict = emotion === 'angry' || emotion === 'strict';
+  const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    method: 'POST',
+    headers: {
+      'xi-api-key': apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      text: cyrillicToLatin(text),
+      model_id: 'eleven_multilingual_v2',
+      voice_settings: {
+        stability: isStrict ? 0.45 : 0.65,
+        similarity_boost: 0.78,
+        style: isStrict ? 0.45 : 0.15,
+        use_speaker_boost: true,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    console.error('[TTS/ElevenLabs] error:', response.status, errorText);
+    return null;
+  }
+
+  const audioBuffer = await response.arrayBuffer();
+  return { buffer: audioBuffer, contentType: 'audio/mpeg' as const };
 }
 
 export async function POST(request: Request) {
   try {
-    const { text } = await request.json();
+    const body = await request.json();
+    const {
+      text,
+      language = 'uz',
+      speaker = 1,
+      emotion = 'calm',
+    } = body as {
+      text?: string;
+      language?: 'uz' | 'ru' | 'en';
+      speaker?: number;
+      emotion?: string;
+    };
 
     if (!text || typeof text !== 'string') {
       return NextResponse.json({ error: 'Text is required' }, { status: 400 });
     }
 
-    const apiKey = process.env.ELEVENLABS_API_KEY;
-    const voiceId = process.env.ELEVENLABS_VOICE_ID;
-
-    if (!apiKey || !voiceId) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('[TTS] Missing ELEVENLABS_API_KEY or ELEVENLABS_VOICE_ID in .env.local');
-      }
-      return NextResponse.json({ error: 'TTS not configured' }, { status: 503 });
+    const cleaned = cleanSpeechText(text);
+    if (!cleaned) {
+      return NextResponse.json({ error: 'Empty text after cleanup' }, { status: 400 });
     }
 
-    const latinText = cyrillicToLatin(text);
+    const muxlisaKey = process.env.MUXLISA_API_KEY;
+    const elevenKey = process.env.ELEVENLABS_API_KEY;
+    const elevenVoice = process.env.ELEVENLABS_VOICE_ID;
 
-    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-      method: 'POST',
-      headers: {
-        'xi-api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        text: latinText,
-        model_id: 'eleven_multilingual_v2',
-        voice_settings: {
-          stability: 0.65,
-          similarity_boost: 0.75,
-          style: 0.0,
-          use_speaker_boost: true,
-        },
-      }),
-    });
+    // Prefer Muxlisa for Uzbek (or whenever ElevenLabs is unavailable)
+    const preferMuxlisa = Boolean(muxlisaKey) && (language === 'uz' || !elevenKey || !elevenVoice);
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('[TTS] ElevenLabs error:', response.status, errorText);
-
-      if (response.status === 401) {
-        return NextResponse.json({ error: 'Invalid ElevenLabs API key' }, { status: 401 });
+    if (preferMuxlisa && muxlisaKey) {
+      const result = await synthesizeWithMuxlisa(cleaned, Number(speaker) === 0 ? 0 : 1, muxlisaKey);
+      if (result) {
+        return new NextResponse(result.buffer, {
+          headers: {
+            'Content-Type': result.contentType,
+            'Content-Length': result.buffer.byteLength.toString(),
+            'X-TTS-Provider': 'muxlisa',
+          },
+        });
       }
-      if (response.status === 429) {
-        return NextResponse.json({ error: 'ElevenLabs quota exceeded' }, { status: 429 });
-      }
-      return NextResponse.json({ error: 'ElevenLabs API request failed' }, { status: response.status });
     }
 
-    const audioBuffer = await response.arrayBuffer();
+    if (elevenKey && elevenVoice) {
+      const result = await synthesizeWithElevenLabs(cleaned, emotion, elevenKey, elevenVoice);
+      if (result) {
+        return new NextResponse(result.buffer, {
+          headers: {
+            'Content-Type': result.contentType,
+            'Content-Length': result.buffer.byteLength.toString(),
+            'X-TTS-Provider': 'elevenlabs',
+          },
+        });
+      }
+    }
 
-    return new NextResponse(audioBuffer, {
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Content-Length': audioBuffer.byteLength.toString(),
-      },
-    });
+    // Secondary attempt with Muxlisa if English/ElevenLabs failed and Muxlisa key exists
+    if (!preferMuxlisa && muxlisaKey) {
+      const result = await synthesizeWithMuxlisa(cleaned, Number(speaker) === 0 ? 0 : 1, muxlisaKey);
+      if (result) {
+        return new NextResponse(result.buffer, {
+          headers: {
+            'Content-Type': result.contentType,
+            'Content-Length': result.buffer.byteLength.toString(),
+            'X-TTS-Provider': 'muxlisa',
+          },
+        });
+      }
+    }
 
+    return NextResponse.json({ error: 'TTS not configured or unavailable' }, { status: 503 });
   } catch (error: any) {
-    console.error('[TTS] Unexpected error:', error.message);
+    console.error('[TTS] Unexpected error:', error?.message);
     return NextResponse.json({ error: 'TTS request failed' }, { status: 500 });
   }
 }

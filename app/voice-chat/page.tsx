@@ -353,13 +353,14 @@ export default function VoiceChatPage() {
       const response = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, language: selectedLang }),
       });
 
-      if (!response.ok) throw new Error('ElevenLabs TTS failed');
+      if (!response.ok) throw new Error('AI TTS failed');
 
+      const contentType = response.headers.get('content-type') || 'audio/wav';
       const audioBuffer = await response.arrayBuffer();
-      const blob = new Blob([audioBuffer], { type: 'audio/mpeg' });
+      const blob = new Blob([audioBuffer], { type: contentType });
       const url = URL.createObjectURL(blob);
 
       if (audioRef.current) {

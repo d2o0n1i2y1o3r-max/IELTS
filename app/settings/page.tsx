@@ -29,6 +29,7 @@ export default function SettingsPage() {
     lastDetectedApp,
     lastWarning,
     monitorError,
+    speakOutLoud,
   } = useAITutorMonitor();
 
   return (
@@ -239,7 +240,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Language selector */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
             <div>
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100">AI Ustoz tili</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -255,6 +256,50 @@ export default function SettingsPage() {
               <option value="ru">Русский</option>
               <option value="en">English</option>
             </select>
+          </div>
+
+          {/* Muxlisa AI Voice Speaker selector + Test */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5">
+            <div>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                Muxlisa AI ovozi
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tabiiy o‘zbekcha AI diktor ovozini tanlang va sinab ko‘ring.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                { id: 1 as const, label: 'Asomiddin (Erkak)' },
+                { id: 0 as const, label: 'Maftuna (Ayol)' },
+              ]).map((sp) => (
+                <button
+                  key={sp.id}
+                  type="button"
+                  onClick={() => updateSettings({ voiceSpeaker: sp.id })}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                    settings.voiceSpeaker === sp.id
+                      ? 'bg-brand-600 text-white border-brand-600'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {sp.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  speakOutLoud(
+                    "Salom! Men sening IELTS AI Ustozingman. Bugungi vazifalaringni vaqtida bajar!",
+                    'strict'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                Ovozni sinash
+              </button>
+            </div>
           </div>
         </div>
       </section>

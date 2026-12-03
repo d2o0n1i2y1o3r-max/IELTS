@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import AIMascot, { MascotMood } from '@/components/AIMascot';
 import AITutorVision from '@/components/AITutorVision';
+import { speakWithAI, stopAISpeech } from '@/lib/ai-speech';
 import type { VisionAnalysisResponse } from '@/app/api/vision/route';
 import { GraduationCap, Mic, MicOff, X, ExternalLink, Volume2 } from 'lucide-react';
 
@@ -45,20 +46,16 @@ export default function GlobalAITutor() {
   }, []);
 
   const speak = useCallback((text: string, moodToUse: MascotMood = 'calm') => {
-    if (typeof window === 'undefined' || !window.speechSynthesis || !text.trim()) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[*#`😠🚨❌✅]/g, ''));
-      u.lang = 'uz-UZ';
-      u.rate = moodToUse === 'angry' || moodToUse === 'strict' ? 1.05 : 0.95;
-      u.pitch = moodToUse === 'angry' ? 0.85 : moodToUse === 'happy' ? 1.1 : 1.0;
-      u.onstart = () => setIsSpeaking(true);
-      u.onend = () => setIsSpeaking(false);
-      u.onerror = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(u);
-    } catch {
-      setIsSpeaking(false);
+    if (!text.trim()) {
+      stopAISpeech();
+      return;
     }
+    speakWithAI(text, {
+      language: 'uz',
+      mood: moodToUse,
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
   }, []);
 
   const sendMessage = useCallback(
@@ -114,7 +111,8 @@ export default function GlobalAITutor() {
     ).webkitSpeechRecognition;
 
     if (!SpeechRecognition) return;
-    window.speechSynthesis?.cancel();
+    stopAISpeech();
+    setIsSpeaking(false);
     spokenRef.current = '';
 
     const rec = new SpeechRecognition();
@@ -223,6 +221,7 @@ export default function GlobalAITutor() {
                 type="button"
                 onClick={() => {
                   stopListening();
+                  stopAISpeech();
                   setOpen(false);
                 }}
                 className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
