@@ -23,7 +23,9 @@ import {
   ChevronRight,
   TrendingUp,
   Cpu,
-  RefreshCw
+  RefreshCw,
+  Info,
+  Calendar
 } from 'lucide-react';
 
 export default function AdminPage() {
@@ -39,7 +41,7 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'demo' | 'google' | 'pro' | 'plus'>('all');
   const [selectedUserDetail, setSelectedUserDetail] = useState<any | null>(null);
-  const [activeTab, setActiveTab] = useState<'essays' | 'speaking' | 'chats'>('essays');
+  const [activeTab, setActiveTab] = useState<'infos' | 'essays' | 'speaking' | 'chats'>('infos');
 
   useEffect(() => {
     const session = localStorage.getItem('ieltsprep_admin_session');
@@ -115,22 +117,27 @@ export default function AdminPage() {
     }
   };
 
-  const handleDeleteUser = async (userId: string) => {
-    if (!confirm("Foydalanuvchini o'chirmoqchimisiz?")) return;
+  const handleDeleteUser = async (user: any) => {
+    if (!confirm(`${user.name || user.email} foydalanuvchisini o'chirmoqchimisiz?`)) return;
     try {
       const res = await fetch('/api/admin/data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'delete', userId })
+        body: JSON.stringify({ action: 'delete', userId: user.id, email: user.email })
       });
       if (res.ok) {
-        fetchAdminData();
-        if (selectedUserDetail?.id === userId) {
+        setUsers((prev) => prev.filter((u) => u.id !== user.id));
+        await fetchAdminData();
+        if (selectedUserDetail?.id === user.id) {
           setSelectedUserDetail(null);
         }
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Foydalanuvchini o'chirishda xatolik yuz berdi.");
       }
     } catch (e) {
       console.error(e);
+      alert("Server bilan aloqa uzildi.");
     }
   };
 
@@ -442,14 +449,28 @@ export default function AdminPage() {
                     <td className="py-4 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => setSelectedUserDetail(user)}
-                          className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 dark:text-blue-400 transition"
+                          onClick={() => {
+                            setSelectedUserDetail(user);
+                            setActiveTab('infos');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 dark:text-blue-400 text-xs font-bold transition"
+                          title="Foydalanuvchi ma'lumotlarini ko'rish"
+                        >
+                          <Info className="w-3.5 h-3.5" />
+                          <span>Infos</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedUserDetail(user);
+                            setActiveTab('infos');
+                          }}
+                          className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 transition"
                           title="Barcha ma'lumotlarini ko'rish"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDeleteUser(user.id)}
+                          onClick={() => handleDeleteUser(user)}
                           className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/30 dark:hover:bg-red-900/50 dark:text-red-400 transition"
                           title="Foydalanuvchini o'chirish"
                         >
@@ -494,7 +515,19 @@ export default function AdminPage() {
             </div>
 
             {/* Modal Tabs */}
-            <div className="flex gap-2 border-b border-slate-100 dark:border-slate-800 py-3">
+            <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 py-3">
+              <button
+                onClick={() => setActiveTab('infos')}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                  activeTab === 'infos'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <Info className="w-3.5 h-3.5" />
+                <span>Infos</span>
+              </button>
+
               <button
                 onClick={() => setActiveTab('essays')}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
@@ -534,6 +567,69 @@ export default function AdminPage() {
 
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+              {/* INFOS */}
+              {activeTab === 'infos' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">To'liq ism</span>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">{selectedUserDetail.name || 'Noma\'lum'}</p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Email manzil</span>
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200 break-all">{selectedUserDetail.email || 'Yo\'q'}</p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Foydalanuvchi ID</span>
+                      <p className="text-xs font-mono text-slate-700 dark:text-slate-300 break-all">{selectedUserDetail.id}</p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-3 h-3" /> Ro'yxatdan o'tgan sana
+                      </span>
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        {selectedUserDetail.createdAt ? new Date(selectedUserDetail.createdAt).toLocaleString() : 'Noma\'lum'}
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400">Hisob turi & Tarif</span>
+                      <p className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase">
+                        {selectedUserDetail.isDemo ? 'Demo' : 'Google'} • {selectedUserDetail.plan || 'free'}
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                        <Cpu className="w-3 h-3" /> Faol AI Model
+                      </span>
+                      <p className="text-xs font-bold uppercase text-purple-600 dark:text-purple-400">
+                        {selectedUserDetail.activeModel || 'gemini'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900 text-center">
+                      <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
+                        {selectedUserDetail.writingEssays?.length || 0}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">Yozgan insholar</div>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 text-center">
+                      <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                        {selectedUserDetail.speakingResponses?.length || 0}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">Speaking javoblar</div>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900 text-center">
+                      <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
+                        {selectedUserDetail.chats?.length || 0}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">AI Chatlar</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* ESSAYS */}
               {activeTab === 'essays' && (
                 <div className="space-y-4">

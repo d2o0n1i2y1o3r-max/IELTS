@@ -161,7 +161,7 @@ export default function AITutorPage() {
     [settings.voiceEnabled, settings.language, settings.voiceSpeaker]
   );
 
-  // Give a random IELTS assignment by voice (no exercise cards, no textarea!)
+  // Give a random IELTS assignment by voice — NEVER angry when assigning homework!
   const assignTaskByVoice = () => {
     const pool = IELTS_VOICE_TASKS[settings.language] || IELTS_VOICE_TASKS.uz;
     const next = pool[Math.floor(Math.random() * pool.length)];
@@ -170,9 +170,9 @@ export default function AITutorPage() {
     setAiDetected(false);
     setAiEvidence('');
     setBandEstimate(null);
-    setEmotion('strict');
+    setEmotion('happy');
     setLiveMessage(next);
-    speakResponse(next, 'strict');
+    speakResponse(next, 'happy');
   };
 
   // Stateless voice query — zero memory/history retained!
@@ -457,23 +457,32 @@ export default function AITutorPage() {
 
   const bgGradient =
     emotion === 'angry'
-      ? 'from-red-950 via-rose-950 to-slate-950'
+      ? 'from-red-950/85 via-rose-950/75 to-slate-950/85'
       : emotion === 'strict' || emotion === 'disappointed'
-      ? 'from-amber-950 via-slate-950 to-red-950'
+      ? 'from-amber-950/80 via-slate-950/75 to-red-950/80'
       : emotion === 'happy'
-      ? 'from-emerald-950 via-teal-950 to-slate-950'
+      ? 'from-emerald-950/70 via-teal-950/65 to-slate-950/75'
       : emotion === 'suspicious'
-      ? 'from-purple-950 via-indigo-950 to-slate-950'
-      : 'from-slate-950 via-blue-950 to-indigo-950';
+      ? 'from-purple-950/75 via-indigo-950/70 to-slate-950/80'
+      : 'from-slate-950/70 via-indigo-950/55 to-slate-950/75';
 
   return (
     <div
       className={`${
         isFullScreen
           ? 'fixed inset-0 z-50 p-4 sm:p-8'
-          : 'min-h-[82vh] rounded-3xl p-5 sm:p-8 border border-slate-800'
-      } bg-gradient-to-br ${bgGradient} text-white flex flex-col justify-between select-none overflow-y-auto transition-colors duration-700`}
+          : 'min-h-[82vh] rounded-3xl p-5 sm:p-8 border border-slate-800 relative'
+      } text-white flex flex-col justify-between select-none overflow-y-auto`}
+      style={{
+        backgroundImage: "url('/ai-tutor-bg.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
     >
+      {/* Atmospheric tint overlay keeping the enchanted forest visible & text readable */}
+      <div
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${bgGradient} transition-colors duration-700`}
+      />
       {/* Top minimal bar */}
       <header className="flex flex-wrap items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-2.5">
@@ -547,7 +556,7 @@ export default function AITutorPage() {
           stopListening();
         }}
         onContextMenu={(e) => e.preventDefault()}
-        className="flex-1 flex flex-col items-center justify-center text-center relative touch-none py-4"
+        className="flex-1 flex flex-col items-center justify-center text-center relative z-10 touch-none py-4"
       >
         <div className="transform scale-125 sm:scale-150 my-6">
           <AIMascot
