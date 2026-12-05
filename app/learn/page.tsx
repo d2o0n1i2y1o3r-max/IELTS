@@ -603,7 +603,7 @@ export default function LearnPage() {
                     <div className="w-3 h-full bg-slate-200/60 dark:bg-slate-800/80 rounded-full" />
                   </div>
 
-                  {/* Mascot: Green owl cheering near the active node */}
+                  {/* Mascot: Magical creature cheering near the active node */}
                   <div
                     className="absolute z-10 transition-all duration-700 pointer-events-none hidden sm:block"
                     style={{
@@ -612,60 +612,13 @@ export default function LearnPage() {
                     }}
                   >
                     <div className="flex flex-col items-center animate-bounce">
-                      <svg
-                        className="w-24 h-24 drop-shadow-xl"
-                        viewBox="0 0 100 100"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        {/* Body */}
-                        <ellipse cx="50" cy="55" rx="32" ry="34" fill="#58CC02" />
-                        <ellipse cx="50" cy="58" rx="25" ry="26" fill="#78D824" />
-
-                        {/* Cheeks */}
-                        <circle cx="32" cy="62" r="4" fill="#F4900C" opacity="0.4" />
-                        <circle cx="68" cy="62" r="4" fill="#F4900C" opacity="0.4" />
-
-                        {/* Eyes */}
-                        <path
-                          d="M 33 50 Q 38 43 43 50"
-                          stroke="#1B4D06"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          fill="none"
-                        />
-                        <path
-                          d="M 57 50 Q 62 43 67 50"
-                          stroke="#1B4D06"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          fill="none"
-                        />
-
-                        {/* Beak */}
-                        <path
-                          d="M 50 51 L 44 58 L 56 58 Z"
-                          fill="#FF9600"
-                          stroke="#CC7000"
-                          strokeWidth="1.5"
-                        />
-
-                        {/* Feet */}
-                        <ellipse cx="38" cy="90" rx="7" ry="4" fill="#FF9600" />
-                        <ellipse cx="62" cy="90" rx="7" ry="4" fill="#FF9600" />
-
-                        {/* Blue Headphones */}
-                        <path
-                          d="M 22 45 C 22 24, 78 24, 78 45"
-                          stroke="#2B70C9"
-                          strokeWidth="6"
-                          strokeLinecap="round"
-                          fill="none"
-                        />
-                        <rect x="15" y="42" width="12" height="18" rx="6" fill="#3B82F6" stroke="#1D4ED8" strokeWidth="2" />
-                        <rect x="73" y="42" width="12" height="18" rx="6" fill="#3B82F6" stroke="#1D4ED8" strokeWidth="2" />
-                      </svg>
-                      <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500 text-white shadow-xs">
+                      <img
+                        src="/mascot-creature.png"
+                        alt="IELTS AI Maskot"
+                        className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-[0_10px_20px_rgba(139,92,246,0.45)] select-none"
+                        draggable={false}
+                      />
+                      <span className="mt-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500 text-white shadow-xs">
                         Davom et! 🚀
                       </span>
                     </div>
