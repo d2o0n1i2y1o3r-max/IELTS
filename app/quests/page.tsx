@@ -60,7 +60,7 @@ export default function QuestsPage() {
       const profile = stored ? JSON.parse(stored) : null;
       const lp = readLocalProgressSafe(profile?.id);
       const totalXp = Math.max(Number(profile?.xp || 0), Number(lp?.xp || 0));
-      setQuestState(getQuestPlayerState());
+      setQuestState(getQuestPlayerState(totalXp));
       setMetrics(getQuestLiveMetrics(totalXp));
     } catch {}
   }, []);

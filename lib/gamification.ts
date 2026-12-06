@@ -1070,6 +1070,8 @@ export interface QuestPlayerState {
   equippedBadgeId: string | null;
   battlesPlayed: number;
   friendsAdded: number;
+  baselineVersion?: number;
+  baseline?: Partial<Record<QuestDefinition['metric'], number>>;
 }
 
 const QUEST_STATE_KEY = 'ielts_quests_badges_state';
@@ -1420,6 +1422,30 @@ function formatGeneratedQuestDesc(metric: QuestDefinition['metric'], target: num
 export const QUEST_CATALOG: QuestDefinition[] = (() => {
   const quests: QuestDefinition[] = [...CORE_QUESTS];
   const coveredBadges = new Set(CORE_QUESTS.map((q) => q.rewardBadge.id));
+  const lastTargetByMetric: Record<QuestDefinition['metric'], number> = {
+    lessons: 5,
+    xp: 1500,
+    chests: 1,
+    outfits: 10,
+    friends: 1,
+    battles: 5,
+    cups: 1,
+    quests: 8,
+  };
+  for (const cq of CORE_QUESTS) {
+    lastTargetByMetric[cq.metric] = Math.max(lastTargetByMetric[cq.metric], cq.target);
+  }
+  // Reset starting thresholds for generated Common -> Divine quests so every generated quest has a clean strictly ascending target
+  const generatedStartByMetric: Record<QuestDefinition['metric'], number> = {
+    lessons: 2,
+    xp: 80,
+    chests: 2,
+    outfits: 2,
+    friends: 2,
+    battles: 2,
+    cups: 1,
+    quests: 1,
+  };
   const tierCounters: Record<CupRarity, number> = {
     common: 0,
     uncommon: 0,
@@ -1456,7 +1482,12 @@ export const QUEST_CATALOG: QuestDefinition[] = (() => {
     const [minT, maxT] = QUEST_METRIC_RANGES[badge.rarity][metric];
     const progressRatio = tierIdx / 129;
     const rawTarget = Math.round(minT + (maxT - minT) * progressRatio);
-    const target = metric === 'xp' ? Math.max(10, Math.round(rawTarget / 10) * 10) : Math.max(1, rawTarget);
+    const minStep = metric === 'xp' ? 30 : 1;
+    const floorTarget = generatedStartByMetric[metric];
+    const roundedTarget =
+      metric === 'xp' ? Math.max(80, Math.round(rawTarget / 10) * 10) : Math.max(1, rawTarget);
+    const target = Math.max(floorTarget, roundedTarget);
+    generatedStartByMetric[metric] = target + minStep;
     const { titlePrefix, desc } = formatGeneratedQuestDesc(metric, target);
 
     quests.push({
@@ -1483,23 +1514,82 @@ export function unlockBadgeIdsInState(badgeIds: string[]): QuestPlayerState {
   return saveQuestPlayerState(s);
 }
 
-export function getQuestPlayerState(): QuestPlayerState {
+function readRawPreQuestSnapshot(xpOverride?: number, battlesPlayed = 0, friendsAdded = 0) {
+  if (typeof window === 'undefined') {
+    return { lessons: 0, xp: xpOverride || 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0 };
+  }
+  let completedMap: Record<string, any> = {};
+  let storedXp = xpOverride || 0;
+  try {
+    const lpRaw = localStorage.getItem('ielts_learn_progress');
+    if (lpRaw) {
+      const lp = JSON.parse(lpRaw);
+      completedMap = lp.completedLessons || {};
+      storedXp = Math.max(storedXp, Number(lp.xp || 0));
+    }
+    const profRaw = localStorage.getItem('ielts_user_profile') || localStorage.getItem('registered_user');
+    if (profRaw) {
+      const p = JSON.parse(profRaw);
+      storedXp = Math.max(storedXp, Number(p.xp || 0));
+    }
+  } catch {}
+
+  const keys = Object.keys(completedMap);
+  const chests = keys.filter((k) => k.startsWith('chest-')).length;
+  const lessons = keys.filter((k) => !k.startsWith('chest-')).length;
+  const wardrobe = getWardrobeState();
+  const outfits = wardrobe.unlockedIds.filter((id) => !id.startsWith('default-')).length;
+  const cups = getCupsProgress(storedXp).wonCount;
+
+  return {
+    lessons,
+    xp: storedXp,
+    chests,
+    outfits,
+    friends: friendsAdded,
+    battles: battlesPlayed,
+    cups,
+  };
+}
+
+export function getQuestPlayerState(xpHint?: number): QuestPlayerState {
   if (typeof window === 'undefined') {
     return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
   }
   try {
     const raw = localStorage.getItem(QUEST_STATE_KEY);
     if (!raw) {
-      return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
+      const snap = readRawPreQuestSnapshot(xpHint || 0, 0, 0);
+      const initial: QuestPlayerState = {
+        claimedQuestIds: [],
+        unlockedBadgeIds: [],
+        equippedBadgeId: null,
+        battlesPlayed: 0,
+        friendsAdded: 0,
+        baselineVersion: 2,
+        baseline: snap,
+      };
+      localStorage.setItem(QUEST_STATE_KEY, JSON.stringify(initial));
+      return initial;
     }
     const p = JSON.parse(raw);
-    return {
+    const state: QuestPlayerState = {
       claimedQuestIds: Array.isArray(p.claimedQuestIds) ? p.claimedQuestIds : [],
       unlockedBadgeIds: Array.isArray(p.unlockedBadgeIds) ? p.unlockedBadgeIds : [],
       equippedBadgeId: p.equippedBadgeId || null,
       battlesPlayed: Number(p.battlesPlayed || 0),
       friendsAdded: Number(p.friendsAdded || 0),
+      baselineVersion: Number(p.baselineVersion || 0),
+      baseline: p.baseline || undefined,
     };
+
+    // Anchor pre-existing local stats so quests never auto-complete before user acts in quests system
+    if (state.baselineVersion !== 2 || !state.baseline) {
+      state.baselineVersion = 2;
+      state.baseline = readRawPreQuestSnapshot(xpHint || 0, state.battlesPlayed, state.friendsAdded);
+      localStorage.setItem(QUEST_STATE_KEY, JSON.stringify(state));
+    }
+    return state;
   } catch {
     return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
   }
@@ -1552,40 +1642,20 @@ export function equipPlayerIcon(badgeId: string | null) {
 
 export function getQuestLiveMetrics(xpOverride?: number): Record<QuestDefinition['metric'], number> {
   if (typeof window === 'undefined') {
-    return { lessons: 0, xp: xpOverride || 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0, quests: 0 };
+    return { lessons: 0, xp: 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0, quests: 0 };
   }
-  let completedMap: Record<string, any> = {};
-  let storedXp = xpOverride || 0;
-  try {
-    const lpRaw = localStorage.getItem('ielts_learn_progress');
-    if (lpRaw) {
-      const lp = JSON.parse(lpRaw);
-      completedMap = lp.completedLessons || {};
-      storedXp = Math.max(storedXp, Number(lp.xp || 0));
-    }
-    const profRaw = localStorage.getItem('ielts_user_profile');
-    if (profRaw) {
-      const p = JSON.parse(profRaw);
-      storedXp = Math.max(storedXp, Number(p.xp || 0));
-    }
-  } catch {}
-
-  const keys = Object.keys(completedMap);
-  const chests = keys.filter((k) => k.startsWith('chest-')).length;
-  const lessons = keys.filter((k) => !k.startsWith('chest-')).length;
-  const wardrobe = getWardrobeState();
-  const nonDefaultOutfits = wardrobe.unlockedIds.filter((id) => !id.startsWith('default-')).length;
-  const qs = getQuestPlayerState();
-  const cups = getCupsProgress(storedXp).wonCount;
+  const qs = getQuestPlayerState(xpOverride);
+  const raw = readRawPreQuestSnapshot(xpOverride, qs.battlesPlayed, qs.friendsAdded);
+  const base = qs.baseline || {};
 
   return {
-    lessons,
-    xp: storedXp,
-    chests,
-    outfits: nonDefaultOutfits,
-    friends: qs.friendsAdded,
-    battles: qs.battlesPlayed,
-    cups,
+    lessons: Math.max(0, raw.lessons - Number(base.lessons || 0)),
+    xp: Math.max(0, raw.xp - Number(base.xp || 0)),
+    chests: Math.max(0, raw.chests - Number(base.chests || 0)),
+    outfits: Math.max(0, raw.outfits - Number(base.outfits || 0)),
+    friends: Math.max(0, raw.friends - Number(base.friends || 0)),
+    battles: Math.max(0, raw.battles - Number(base.battles || 0)),
+    cups: Math.max(0, raw.cups - Number(base.cups || 0)),
     quests: qs.claimedQuestIds.length,
   };
 }

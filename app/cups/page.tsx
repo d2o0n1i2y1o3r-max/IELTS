@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
 import CupArt from '@/components/CupArt';
+import TrophyTree from '@/components/TrophyTree';
 import {
   AvatarLoadout,
   CUP_CATALOG,
@@ -48,6 +49,7 @@ export default function CupsPage() {
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
   const [filter, setFilter] = useState<'all' | CupRarity>('all');
   const [selectedCupNum, setSelectedCupNum] = useState<number>(1);
+  const [previewTreeCount, setPreviewTreeCount] = useState<number | null>(null);
   const roadItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const topStripRef = useRef<HTMLDivElement | null>(null);
 
@@ -92,6 +94,7 @@ export default function CupsPage() {
 
   const handleSelectCup = (cupNumber: number) => {
     setSelectedCupNum(cupNumber);
+    setPreviewTreeCount(cupNumber);
     const el = roadItemRefs.current[cupNumber];
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -278,6 +281,15 @@ export default function CupsPage() {
           </div>
         </div>
 
+        {/* Growing Cup Tree Visualizer (grows from sprout to Divine Tree with each cup won) */}
+        <div className="mb-5 relative z-10">
+          <TrophyTree
+            wonCount={cupsProgress.wonCount}
+            previewCount={previewTreeCount}
+            onResetPreview={() => setPreviewTreeCount(null)}
+          />
+        </div>
+
         {/* Rarity Filter Bar along the Road */}
         <div className="flex flex-wrap items-center gap-1.5 mb-6 relative z-10">
           {RARITY_ORDER.map((r) => {
@@ -369,7 +381,10 @@ export default function CupsPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedCupNum(cup.number)}
+                        onClick={() => {
+                          setSelectedCupNum(cup.number);
+                          setPreviewTreeCount(cup.number);
+                        }}
                         className={`group relative w-full max-w-md rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
                           isSelected
                             ? 'bg-slate-900 border-orange-400 ring-2 ring-orange-400/50 shadow-xl shadow-orange-500/10'
