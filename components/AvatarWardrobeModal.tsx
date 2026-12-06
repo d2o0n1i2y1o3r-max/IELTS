@@ -184,17 +184,15 @@ export default function AvatarWardrobeModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-          {/* Left: Full Human Avatar Preview + Portrait Preview */}
-          <div className="md:col-span-4 bg-slate-950/70 border border-slate-800 rounded-3xl p-5 flex flex-col items-center justify-between space-y-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 uppercase">
-              <span>Profil portreti (bosh–ko‘krak):</span>
-              <div className="rounded-xl overflow-hidden border border-slate-700">
-                <UzbekAvatar loadout={wardrobe.loadout} variant="portrait" size={44} />
+          {/* Left: Portrait Preview Only */}
+          <div className="md:col-span-4 bg-slate-950/70 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed pt-1">
+                Profil portreti (bosh–ko‘krak):
+              </span>
+              <div className="rounded-xl overflow-hidden border border-slate-700 shrink-0 shadow-md">
+                <UzbekAvatar loadout={wardrobe.loadout} variant="portrait" size={56} />
               </div>
-            </div>
-
-            <div className="py-2 flex items-center justify-center">
-              <UzbekAvatar loadout={wardrobe.loadout} variant="full" size={160} />
             </div>
 
             <button

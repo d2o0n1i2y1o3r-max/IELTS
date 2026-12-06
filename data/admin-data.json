@@ -42,49 +42,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "user-dilshod-01",
-      "name": "Dilshod Ganiboyev",
-      "email": "dilgan0819@gmail.com",
-      "isDemo": false,
-      "plan": "pro",
-      "activeModel": "claude",
-      "createdAt": "2026-09-01T16:09:00.354Z",
-      "writingEssays": [
-        {
-          "id": "w-2",
-          "taskType": "task2",
-          "topic": "Climate Change and Renewable Energy",
-          "essay": "Global warming represents one of the most critical challenges of our time. Governments must prioritize investing in solar and wind power to curb greenhouse gas emissions and safeguard future generations.",
-          "band": 7,
-          "date": "2026-10-28T09:40:00.000Z"
-        }
-      ],
-      "speakingResponses": [
-        {
-          "id": "s-2",
-          "question": "Do you prefer working alone or in a team?",
-          "transcript": "I personally prefer teamwork because brainstorming with colleagues allows us to find innovative solutions faster.",
-          "band": 6.5,
-          "date": "2026-10-30T16:00:00.000Z"
-        }
-      ],
-      "chats": [
-        {
-          "id": "c-2",
-          "messages": [
-            {
-              "role": "user",
-              "content": "Writing Task 1 da qanday bog'lovchilar ishlatiladi?"
-            },
-            {
-              "role": "assistant",
-              "content": "In contrast, conversely, dramatically increased, reached a plateau kabi so'zlardan foydalaning."
-            }
-          ]
-        }
-      ]
     }
   ]
 }

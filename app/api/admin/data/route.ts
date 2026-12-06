@@ -87,13 +87,14 @@ export async function GET() {
     const deletedIds = new Set(adminData.deletedIds || []);
     const registeredUsers = getRegisteredUsers();
 
-    // 1. Filter out demo/guest accounts & explicitly deleted users
+    // 1. Filter out demo/guest accounts, deleted users & permanently removed accounts
     users = users.filter((u: any) => {
       if (u.isDemo || u.plan === 'demo') return false;
       const email = (u.email || '').toLowerCase();
       const name = (u.name || '').toLowerCase();
       if (email.includes('@demo.') || email.includes('guest_')) return false;
       if (name.includes('(demo') || name.startsWith('mehmon')) return false;
+      if (email === 'dilgan0819@gmail.com' || u.id === 'user-dilshod-01') return false;
       if (deletedIds.has(u.id) || (email && deletedEmails.has(email))) return false;
       return true;
     });
@@ -101,7 +102,7 @@ export async function GET() {
     // 2. Synchronize registered users from users.json (skipping deleted accounts)
     for (const regUser of registeredUsers) {
       const regEmail = (regUser.email || '').toLowerCase();
-      if (!regEmail || regEmail.includes('@demo.')) continue;
+      if (!regEmail || regEmail.includes('@demo.') || regEmail === 'dilgan0819@gmail.com') continue;
       if (deletedIds.has(regUser.id) || deletedEmails.has(regEmail)) continue;
 
       const exists = users.some(

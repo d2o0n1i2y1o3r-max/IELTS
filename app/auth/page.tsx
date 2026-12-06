@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle,
@@ -21,15 +22,19 @@ import {
   LogOut,
   Shirt,
   Crown,
+  Award,
+  Medal,
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
 import AvatarWardrobeModal from '@/components/AvatarWardrobeModal';
+import PlayerNameBadges from '@/components/PlayerNameBadges';
 import ThemeToggle from '@/components/ThemeToggle';
 import Logo from '@/components/Logo';
 import {
   getEnergyState,
   getCupsProgress,
   getWardrobeState,
+  getQuestPlayerState,
   AvatarLoadout,
 } from '@/lib/gamification';
 import { readLocalProgressSafe } from '@/lib/learn-xp';
@@ -172,6 +177,7 @@ export default function AuthPage() {
   const [editMode, setEditMode] = useState<boolean>(false);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
+  const [equippedBadgeId, setEquippedBadgeId] = useState<string | null>(null);
   const [liveXp, setLiveXp] = useState(0);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
     energy: 20,
@@ -183,16 +189,19 @@ export default function AuthPage() {
     const syncWidgets = () => {
       const p = loadProfile();
       setAvatarLoadout(getWardrobeState().loadout);
+      setEquippedBadgeId(getQuestPlayerState().equippedBadgeId);
       setLiveXp(Math.max(Number(p?.xp || 0), readLocalProgressSafe().xp || 0));
       setEnergyInfo(getEnergyState(p?.plan as string));
     };
     syncWidgets();
     window.addEventListener('ielts_wardrobe_changed', syncWidgets);
     window.addEventListener('ielts_energy_changed', syncWidgets);
+    window.addEventListener('ielts_badges_changed', syncWidgets);
     window.addEventListener('ielts_auth_changed', syncWidgets);
     return () => {
       window.removeEventListener('ielts_wardrobe_changed', syncWidgets);
       window.removeEventListener('ielts_energy_changed', syncWidgets);
+      window.removeEventListener('ielts_badges_changed', syncWidgets);
       window.removeEventListener('ielts_auth_changed', syncWidgets);
     };
   }, []);
@@ -402,22 +411,26 @@ export default function AuthPage() {
         {/* Profile Card */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <button
-              type="button"
-              onClick={() => setWardrobeOpen(true)}
-              className="flex items-center gap-4 text-left group cursor-pointer"
-              title="Kiyimlarni o'zgartirish va do'konni ochish"
-            >
-              <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand-500/40 group-hover:border-brand-500 shadow-md transition shrink-0">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setWardrobeOpen(true)}
+                className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand-500/40 hover:border-brand-500 shadow-md transition shrink-0 group cursor-pointer"
+                title="Kiyimlarni o'zgartirish va do'konni ochish"
+              >
                 <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
-              </div>
+                <span
+                  className="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-lg bg-brand-500 text-white flex items-center justify-center shadow"
+                  aria-hidden="true"
+                >
+                  <Shirt className="w-3 h-3" />
+                </span>
+              </button>
               <div>
-                <h2 className="text-xl font-black text-slate-900 dark:text-white group-hover:text-brand-500 transition flex items-center gap-2">
-                  <span>{displayName}</span>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-500 inline-flex items-center gap-1">
-                    <Shirt className="w-3 h-3" /> Kiyintirish
-                  </span>
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-black text-slate-900 dark:text-white">{displayName}</h2>
+                  <PlayerNameBadges xp={shownXp} badgeId={equippedBadgeId} linkToPages />
+                </div>
                 {lvl && (
                   <span
                     className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${lvl.bg} ${lvl.color} border ${lvl.border}`}
@@ -426,7 +439,7 @@ export default function AuthPage() {
                   </span>
                 )}
               </div>
-            </button>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-black flex items-center gap-1">
@@ -464,38 +477,75 @@ export default function AuthPage() {
           {/* Stats Row: Jami XP, Energiya, Kuboklar, Seriya, Maqsad */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Jami XP', value: shownXp, icon: <Trophy className="w-4 h-4" /> },
+              { label: 'Jami XP', value: shownXp, icon: <Trophy className="w-4 h-4" />, href: null },
               {
                 label: 'Energiya',
                 value: energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft} kun)` : `${energyInfo.energy}`,
                 icon: <Zap className="w-4 h-4" />,
+                href: null,
               },
               {
                 label: 'Kuboklar',
                 value: `${cupsInfo.wonCount} / ${cupsInfo.totalCups}`,
                 icon: '🏆',
+                href: '/cups',
               },
               {
                 label: 'Seriya / Maqsad',
                 value: `${(existingProfile.streak as number) || 1} 🔥 · ${existingProfile.weeklyGoalMinutes || 30}d`,
                 icon: <Star className="w-4 h-4" />,
+                href: null,
               },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="text-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl"
-              >
-                <div className="flex justify-center mb-1 text-brand-500">
-                  {typeof stat.icon === 'string' ? (
-                    <span className="text-lg">{stat.icon}</span>
-                  ) : (
-                    stat.icon
-                  )}
+            ].map((stat) =>
+              stat.href ? (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="text-center p-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-amber-500/10 rounded-2xl transition block border border-transparent hover:border-amber-500/30"
+                >
+                  <div className="flex justify-center mb-1 text-brand-500">
+                    {typeof stat.icon === 'string' ? <span className="text-lg">{stat.icon}</span> : stat.icon}
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{stat.value}</div>
+                  <div className="text-[11px] text-slate-500">{stat.label} →</div>
+                </Link>
+              ) : (
+                <div
+                  key={stat.label}
+                  className="text-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl"
+                >
+                  <div className="flex justify-center mb-1 text-brand-500">
+                    {typeof stat.icon === 'string' ? <span className="text-lg">{stat.icon}</span> : stat.icon}
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{stat.value}</div>
+                  <div className="text-[11px] text-slate-500">{stat.label}</div>
                 </div>
-                <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{stat.value}</div>
-                <div className="text-[11px] text-slate-500">{stat.label}</div>
-              </div>
-            ))}
+              )
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4">
+            <Link
+              href="/cups"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-extrabold transition"
+            >
+              <Trophy className="w-4 h-4" />
+              Kuboklar (Common → Divine)
+            </Link>
+            <Link
+              href="/quests"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-400 text-xs font-extrabold transition"
+            >
+              <Award className="w-4 h-4" />
+              Zadaniyalar
+            </Link>
+            <Link
+              href="/badges"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 text-xs font-extrabold transition"
+            >
+              <Medal className="w-4 h-4" />
+              Ikonkalar
+            </Link>
           </div>
         </div>
 

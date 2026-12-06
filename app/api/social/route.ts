@@ -12,6 +12,7 @@ const TMP_ADMIN_FILE = path.join(os.tmpdir(), 'ieltsprep-admin-data.json');
 interface SocialStore {
   profiles: Record<string, any>;
   friendships: Record<string, string[]>;
+  friendRequests: Array<{ from: string; to: string; createdAt: string }>;
   messages: Array<{ id: string; from: string; to: string; text: string; createdAt: string }>;
   battles: Array<{
     id: string;
@@ -40,7 +41,13 @@ function readJson(file: string) {
 }
 
 function getSocialStore(): SocialStore {
-  const empty: SocialStore = { profiles: {}, friendships: {}, messages: [], battles: [] };
+  const empty: SocialStore = {
+    profiles: {},
+    friendships: {},
+    friendRequests: [],
+    messages: [],
+    battles: [],
+  };
   const tmp = readJson(TMP_SOCIAL_FILE);
   const local = readJson(SOCIAL_FILE);
   if (tmp && fs.existsSync(TMP_SOCIAL_FILE)) {
@@ -75,6 +82,7 @@ function getDirectoryUsers(store: SocialStore) {
       overallLevel: u.overallLevel || 'beginner',
       plan: u.plan || 'free',
       avatarLoadout: u.avatarLoadout || null,
+      equippedBadgeId: u.equippedBadgeId || null,
     });
   }
 
@@ -102,7 +110,13 @@ function getDirectoryUsers(store: SocialStore) {
     });
   }
 
-  return Array.from(map.values()).filter((u) => u.name && !String(u.email || '').includes('@demo.'));
+  return Array.from(map.values()).filter(
+    (u) =>
+      u.name &&
+      !String(u.email || '').includes('@demo.') &&
+      String(u.email || '').toLowerCase() !== 'dilgan0819@gmail.com' &&
+      u.id !== 'user-dilshod-01'
+  );
 }
 
 function pick20TestQuestions() {
@@ -149,6 +163,19 @@ export async function GET(request: Request) {
     const friendIds = new Set(store.friendships[userId] || []);
     const friends = allUsers.filter((u) => friendIds.has(u.id));
 
+    const requests = store.friendRequests || [];
+    const userMap = new Map(allUsers.map((u) => [u.id, u]));
+    const incomingRequests = requests
+      .filter((r) => r.to === userId && !friendIds.has(r.from))
+      .map((r) => {
+        const sender = userMap.get(r.from);
+        return sender ? { ...sender, requestCreatedAt: r.createdAt } : null;
+      })
+      .filter(Boolean);
+    const outgoingRequestIds = requests
+      .filter((r) => r.from === userId && !friendIds.has(r.to))
+      .map((r) => r.to);
+
     const messages = peerId
       ? store.messages.filter(
           (m) => (m.from === userId && m.to === peerId) || (m.from === peerId && m.to === userId)
@@ -162,6 +189,8 @@ export async function GET(request: Request) {
     return NextResponse.json({
       searchResults,
       friends,
+      incomingRequests,
+      outgoingRequestIds,
       messages,
       battles,
     });
@@ -178,18 +207,22 @@ export async function POST(request: Request) {
     const store = getSocialStore();
 
     if (action === 'sync_profile') {
-      const { user } = body;
+      const user = body.user || body.profile;
       if (!user?.id || !user?.name) {
         return NextResponse.json({ error: 'Invalid user' }, { status: 400 });
       }
       store.profiles[user.id] = {
         id: user.id,
         name: user.name,
-        email: user.email || '',
-        xp: Number(user.xp || 0),
-        overallLevel: user.overallLevel || 'beginner',
-        plan: user.plan || 'free',
-        avatarLoadout: user.avatarLoadout || null,
+        email: user.email || store.profiles[user.id]?.email || '',
+        xp: Math.max(Number(user.xp || 0), Number(store.profiles[user.id]?.xp || 0)),
+        overallLevel: user.overallLevel || store.profiles[user.id]?.overallLevel || 'beginner',
+        plan: user.plan || store.profiles[user.id]?.plan || 'free',
+        avatarLoadout: user.avatarLoadout ?? store.profiles[user.id]?.avatarLoadout ?? null,
+        equippedBadgeId:
+          user.equippedBadgeId !== undefined
+            ? user.equippedBadgeId
+            : store.profiles[user.id]?.equippedBadgeId ?? null,
       };
       saveSocialStore(store);
       return NextResponse.json({ success: true });
@@ -200,16 +233,51 @@ export async function POST(request: Request) {
       if (!userId || !friendId || userId === friendId) {
         return NextResponse.json({ error: 'Invalid friend ids' }, { status: 400 });
       }
-      const listA = new Set(store.friendships[userId] || []);
-      listA.add(friendId);
-      store.friendships[userId] = Array.from(listA);
-
-      const listB = new Set(store.friendships[friendId] || []);
-      listB.add(userId);
-      store.friendships[friendId] = Array.from(listB);
-
+      const alreadyFriends = (store.friendships[userId] || []).includes(friendId);
+      if (alreadyFriends) {
+        return NextResponse.json({ success: true, status: 'friends' });
+      }
+      if (!Array.isArray(store.friendRequests)) {
+        store.friendRequests = [];
+      }
+      const alreadyPending = store.friendRequests.some(
+        (r) => r.from === userId && r.to === friendId
+      );
+      if (!alreadyPending) {
+        store.friendRequests.push({
+          from: userId,
+          to: friendId,
+          createdAt: new Date().toISOString(),
+        });
+      }
       saveSocialStore(store);
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, status: 'pending' });
+    }
+
+    if (action === 'respond_friend_request') {
+      const { userId, fromId, accept } = body;
+      if (!userId || !fromId || userId === fromId) {
+        return NextResponse.json({ error: 'Invalid request ids' }, { status: 400 });
+      }
+      store.friendRequests = (store.friendRequests || []).filter(
+        (r) => !(r.from === fromId && r.to === userId)
+      );
+      if (accept) {
+        const listA = new Set(store.friendships[userId] || []);
+        listA.add(fromId);
+        store.friendships[userId] = Array.from(listA);
+
+        const listB = new Set(store.friendships[fromId] || []);
+        listB.add(userId);
+        store.friendships[fromId] = Array.from(listB);
+
+        // Clean any reverse request too
+        store.friendRequests = store.friendRequests.filter(
+          (r) => !(r.from === userId && r.to === fromId)
+        );
+      }
+      saveSocialStore(store);
+      return NextResponse.json({ success: true, accepted: Boolean(accept) });
     }
 
     if (action === 'send_message') {

@@ -610,9 +610,136 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
   }
 })();
 
-// 30 Cups — every 3,000 XP wins one cup!
+// ─── 30 Cups (Common → Uncommon → Rare → Super Rare → Epic → Mythic → Legendary → Divine) ───
+export type CupRarity =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'super-rare'
+  | 'epic'
+  | 'mythic'
+  | 'legendary'
+  | 'divine';
+
+export interface CupDefinition {
+  number: number;
+  name: string;
+  rarity: CupRarity;
+  tierLabel: string;
+  requiredXp: number;
+  emoji: string;
+  gradient: string;
+  borderClass: string;
+  badgeClass: string;
+}
+
 export const TOTAL_CUPS = 30;
 export const XP_PER_CUP = 3000;
+
+export const CUP_TIER_META: Record<
+  CupRarity,
+  { label: string; emoji: string; gradient: string; borderClass: string; badgeClass: string }
+> = {
+  common: {
+    label: 'Common',
+    emoji: '🥉',
+    gradient: 'from-slate-600 to-slate-800',
+    borderClass: 'border-slate-500/60',
+    badgeClass: 'bg-slate-600 text-white',
+  },
+  uncommon: {
+    label: 'Uncommon',
+    emoji: '🌿',
+    gradient: 'from-emerald-600 to-teal-800',
+    borderClass: 'border-emerald-500/60',
+    badgeClass: 'bg-emerald-600 text-white',
+  },
+  rare: {
+    label: 'Rare',
+    emoji: '💎',
+    gradient: 'from-sky-500 to-blue-700',
+    borderClass: 'border-sky-400/70',
+    badgeClass: 'bg-sky-600 text-white',
+  },
+  'super-rare': {
+    label: 'Super Rare',
+    emoji: '🔷',
+    gradient: 'from-indigo-500 to-violet-700',
+    borderClass: 'border-indigo-400/70',
+    badgeClass: 'bg-indigo-600 text-white',
+  },
+  epic: {
+    label: 'Epic',
+    emoji: '🔮',
+    gradient: 'from-purple-500 to-fuchsia-700',
+    borderClass: 'border-purple-400/80',
+    badgeClass: 'bg-purple-600 text-white',
+  },
+  mythic: {
+    label: 'Mythic',
+    emoji: '🔥',
+    gradient: 'from-rose-500 to-red-700',
+    borderClass: 'border-rose-400/80',
+    badgeClass: 'bg-rose-600 text-white',
+  },
+  legendary: {
+    label: 'Legendary',
+    emoji: '🏆',
+    gradient: 'from-amber-400 to-orange-600',
+    borderClass: 'border-amber-400',
+    badgeClass: 'bg-amber-500 text-slate-950',
+  },
+  divine: {
+    label: 'Divine',
+    emoji: '👑',
+    gradient: 'from-yellow-300 via-cyan-300 to-amber-500',
+    borderClass: 'border-yellow-300 ring-2 ring-cyan-300/60',
+    badgeClass: 'bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950',
+  },
+};
+
+const CUP_NAMES = [
+  'Bronza Qalam', 'Ilm Boshlanishi', 'Oltin Daftar', 'Tinch Ustoz',
+  'Yashil Zirh', 'Bilim Chirog‘i', 'Chust Qalqoni', 'Tezkor Zehn',
+  'Kristal Qalam', 'Samarqand Yulduzi', 'Marg‘ilon Ipagi', 'Registon Qudrati',
+  'Zardo‘zi Kubok', 'Ipak Yo‘li', 'Minorai Kalon', 'Oltin Qanot',
+  'Binafsha Afsona', 'Ulug‘bek Rasadxonasi', 'Sher-Dor Kubogi', 'Temuriy Qilich',
+  'Yoqut Toji', 'Simurg‘ Qanoti', 'Chaqmoq Zafar', 'Olovli Sarkarda',
+  'Ajdar Nuri', 'Band 8.5 Master', 'Jahon Chempioni', 'Imperator Kubogi',
+  'Ilohiy Nur Kubogi', 'Oliy Divine 9.0 Toji',
+];
+
+export const CUP_CATALOG: CupDefinition[] = Array.from({ length: TOTAL_CUPS }, (_, i) => {
+  const num = i + 1;
+  const rarity: CupRarity =
+    num <= 4
+      ? 'common'
+      : num <= 8
+      ? 'uncommon'
+      : num <= 12
+      ? 'rare'
+      : num <= 16
+      ? 'super-rare'
+      : num <= 20
+      ? 'epic'
+      : num <= 24
+      ? 'mythic'
+      : num <= 28
+      ? 'legendary'
+      : 'divine';
+  const meta = CUP_TIER_META[rarity];
+  return {
+    number: num,
+    name: CUP_NAMES[i] || `Kubok #${num}`,
+    rarity,
+    tierLabel: meta.label,
+    requiredXp: num * XP_PER_CUP,
+    emoji: meta.emoji,
+    gradient: meta.gradient,
+    borderClass: meta.borderClass,
+    badgeClass: meta.badgeClass,
+  };
+});
 
 export function getCupsProgress(xp: number) {
   const safeXp = Math.max(0, xp || 0);
@@ -620,6 +747,14 @@ export function getCupsProgress(xp: number) {
   const currentCupXp = safeXp % XP_PER_CUP;
   const percent = wonCount >= TOTAL_CUPS ? 100 : Math.floor((currentCupXp / XP_PER_CUP) * 100);
   return { wonCount, totalCups: TOTAL_CUPS, xpPerCup: XP_PER_CUP, currentCupXp, percent };
+}
+
+export function getCurrentCup(xp: number): CupDefinition & { unlocked: boolean } {
+  const { wonCount } = getCupsProgress(xp);
+  if (wonCount <= 0) {
+    return { ...CUP_CATALOG[0], unlocked: false };
+  }
+  return { ...CUP_CATALOG[wonCount - 1], unlocked: true };
 }
 
 // ─── Energy State (LocalStorage Sync) ───
@@ -824,5 +959,254 @@ export function addPuzzlePiecesFromChest(chestRarity: string): {
     piecesAdded: piecesToGive,
     currentPieces: nextCount,
     unlockedNow,
+  };
+}
+
+// ─── Quests (Zadaniyalar) & Collectible Player Icons (Ikonkalar) ───
+export interface BadgeIconItem {
+  id: string;
+  name: string;
+  emoji: string;
+  rarity: CupRarity;
+  description: string;
+}
+
+export interface QuestDefinition {
+  id: string;
+  title: string;
+  description: string;
+  metric: 'lessons' | 'xp' | 'chests' | 'outfits' | 'friends' | 'battles' | 'cups' | 'quests';
+  target: number;
+  rewardXp: number;
+  rewardBadge: BadgeIconItem;
+}
+
+export interface QuestPlayerState {
+  claimedQuestIds: string[];
+  unlockedBadgeIds: string[];
+  equippedBadgeId: string | null;
+  battlesPlayed: number;
+  friendsAdded: number;
+}
+
+const QUEST_STATE_KEY = 'ielts_quests_badges_state';
+
+export const QUEST_CATALOG: QuestDefinition[] = [
+  {
+    id: 'q-first-lesson',
+    title: 'Birinchi Qadam',
+    description: 'Istalgan 1 ta mashq/darsni yakunlang.',
+    metric: 'lessons',
+    target: 1,
+    rewardXp: 30,
+    rewardBadge: { id: 'badge-target', name: 'Nishonchi', emoji: '🎯', rarity: 'common', description: 'Birinchi darsni tugatgan o‘quvchi.' },
+  },
+  {
+    id: 'q-xp-50',
+    title: 'Ilk Quvvat',
+    description: 'Kamida 50 XP to‘plang.',
+    metric: 'xp',
+    target: 50,
+    rewardXp: 25,
+    rewardBadge: { id: 'badge-spark', name: 'Chaqmoq', emoji: '⚡', rarity: 'common', description: '50 XP marrasini zabt etgan.' },
+  },
+  {
+    id: 'q-dress-uzbek',
+    title: 'Milliy Libos',
+    description: 'Garderobdan kamida 1 ta O‘zbek kiyimi yoki skinini oching.',
+    metric: 'outfits',
+    target: 1,
+    rewardXp: 40,
+    rewardBadge: { id: 'badge-silk', name: 'Ipak Ustasi', emoji: '🧵', rarity: 'uncommon', description: 'O‘zbek milliy kiyimini qo‘lga kiritgan.' },
+  },
+  {
+    id: 'q-open-chest',
+    title: 'Sandiq Ovchisi',
+    description: '1 ta sehrli sandiqni oching.',
+    metric: 'chests',
+    target: 1,
+    rewardXp: 50,
+    rewardBadge: { id: 'badge-gem', name: 'Gavhar', emoji: '💎', rarity: 'rare', description: 'Sirli sandiq ochgan o‘quvchi.' },
+  },
+  {
+    id: 'q-add-friend',
+    title: 'Sodiq Hamroh',
+    description: 'Do‘stlar bo‘limida kamida 1 ta do‘st qo‘shing.',
+    metric: 'friends',
+    target: 1,
+    rewardXp: 50,
+    rewardBadge: { id: 'badge-friend', name: 'Hamroh', emoji: '🤝', rarity: 'rare', description: 'Jamoa bilan o‘rganuvchi.' },
+  },
+  {
+    id: 'q-battle-1',
+    title: 'Battle Jangchisi',
+    description: 'Do‘stlar bilan 20 testlik Battle o‘ynang.',
+    metric: 'battles',
+    target: 1,
+    rewardXp: 75,
+    rewardBadge: { id: 'badge-sword', name: 'Jangchi', emoji: '⚔️', rarity: 'super-rare', description: '20 ta testlik Battle ishtirokchisi.' },
+  },
+  {
+    id: 'q-xp-500',
+    title: 'Alangali Harakat',
+    description: '500 XP to‘plang.',
+    metric: 'xp',
+    target: 500,
+    rewardXp: 80,
+    rewardBadge: { id: 'badge-fire', name: 'Alanga', emoji: '🔥', rarity: 'super-rare', description: '500 XP dan oshgan faol o‘quvchi.' },
+  },
+  {
+    id: 'q-lessons-5',
+    title: 'Tizimli Bilim',
+    description: '5 ta darsni muvaffaqiyatli yakunlang.',
+    metric: 'lessons',
+    target: 5,
+    rewardXp: 100,
+    rewardBadge: { id: 'badge-owl', name: 'Alloma', emoji: '🦉', rarity: 'epic', description: '5 ta darsni tugatgan bilimdon.' },
+  },
+  {
+    id: 'q-xp-1500',
+    title: 'Yuksalish Lochini',
+    description: '1 500 XP to‘plang.',
+    metric: 'xp',
+    target: 1500,
+    rewardXp: 120,
+    rewardBadge: { id: 'badge-eagle', name: 'Lochin', emoji: '🦅', rarity: 'epic', description: 'Tez sur’atda yuksalayotgan o‘quvchi.' },
+  },
+  {
+    id: 'q-first-cup',
+    title: 'Ilk Kubok Sohibi',
+    description: '1-Kubokni (3 000 XP) yuting.',
+    metric: 'cups',
+    target: 1,
+    rewardXp: 150,
+    rewardBadge: { id: 'badge-trophy', name: 'G‘olib', emoji: '🏆', rarity: 'mythic', description: 'Ilk Kubokni qo‘lga kiritgan.' },
+  },
+  {
+    id: 'q-xp-6000',
+    title: 'Afsonaviy Ustoz',
+    description: '6 000 XP to‘plang.',
+    metric: 'xp',
+    target: 6000,
+    rewardXp: 200,
+    rewardBadge: { id: 'badge-dragon', name: 'Afsona', emoji: '🐉', rarity: 'legendary', description: '6 000 XP dan oshgan afsona.' },
+  },
+  {
+    id: 'q-master-8',
+    title: 'Ilohiy Yo‘lboshchi',
+    description: 'Kamida 6 ta zadaniyani bajaring.',
+    metric: 'quests',
+    target: 6,
+    rewardXp: 250,
+    rewardBadge: { id: 'badge-divine', name: 'Ilohiy Nur', emoji: '🌟', rarity: 'divine', description: 'Zadaniyalarning mutlaq ustasi (Divine).' },
+  },
+];
+
+export const ALL_BADGE_ICONS: BadgeIconItem[] = QUEST_CATALOG.map((q) => q.rewardBadge);
+
+export function getQuestPlayerState(): QuestPlayerState {
+  if (typeof window === 'undefined') {
+    return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
+  }
+  try {
+    const raw = localStorage.getItem(QUEST_STATE_KEY);
+    if (!raw) {
+      return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
+    }
+    const p = JSON.parse(raw);
+    return {
+      claimedQuestIds: Array.isArray(p.claimedQuestIds) ? p.claimedQuestIds : [],
+      unlockedBadgeIds: Array.isArray(p.unlockedBadgeIds) ? p.unlockedBadgeIds : [],
+      equippedBadgeId: p.equippedBadgeId || null,
+      battlesPlayed: Number(p.battlesPlayed || 0),
+      friendsAdded: Number(p.friendsAdded || 0),
+    };
+  } catch {
+    return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
+  }
+}
+
+export function saveQuestPlayerState(state: QuestPlayerState): QuestPlayerState {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(QUEST_STATE_KEY, JSON.stringify(state));
+      const profRaw = localStorage.getItem('ielts_user_profile');
+      if (profRaw) {
+        const prof = JSON.parse(profRaw);
+        prof.equippedBadgeId = state.equippedBadgeId;
+        localStorage.setItem('ielts_user_profile', JSON.stringify(prof));
+        fetch('/api/social', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sync_profile',
+            user: {
+              id: prof.id,
+              name: prof.name || prof.nickname,
+              email: prof.email,
+              xp: prof.xp || 0,
+              overallLevel: prof.overallLevel || 'beginner',
+              plan: prof.plan || 'free',
+              avatarLoadout: prof.avatarLoadout || null,
+              equippedBadgeId: state.equippedBadgeId,
+            },
+          }),
+        }).catch(() => {});
+      }
+      window.dispatchEvent(new Event('ielts_badges_changed'));
+    } catch {}
+  }
+  return state;
+}
+
+export function recordQuestEvent(field: 'battlesPlayed' | 'friendsAdded', delta = 1) {
+  const s = getQuestPlayerState();
+  s[field] = Math.max(0, (s[field] || 0) + delta);
+  saveQuestPlayerState(s);
+}
+
+export function equipPlayerIcon(badgeId: string | null) {
+  const s = getQuestPlayerState();
+  s.equippedBadgeId = s.equippedBadgeId === badgeId ? null : badgeId;
+  return saveQuestPlayerState(s);
+}
+
+export function getQuestLiveMetrics(xpOverride?: number): Record<QuestDefinition['metric'], number> {
+  if (typeof window === 'undefined') {
+    return { lessons: 0, xp: xpOverride || 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0, quests: 0 };
+  }
+  let completedMap: Record<string, any> = {};
+  let storedXp = xpOverride || 0;
+  try {
+    const lpRaw = localStorage.getItem('ielts_learn_progress');
+    if (lpRaw) {
+      const lp = JSON.parse(lpRaw);
+      completedMap = lp.completedLessons || {};
+      storedXp = Math.max(storedXp, Number(lp.xp || 0));
+    }
+    const profRaw = localStorage.getItem('ielts_user_profile');
+    if (profRaw) {
+      const p = JSON.parse(profRaw);
+      storedXp = Math.max(storedXp, Number(p.xp || 0));
+    }
+  } catch {}
+
+  const keys = Object.keys(completedMap);
+  const chests = keys.filter((k) => k.startsWith('chest-')).length;
+  const lessons = keys.filter((k) => !k.startsWith('chest-')).length;
+  const wardrobe = getWardrobeState();
+  const nonDefaultOutfits = wardrobe.unlockedIds.filter((id) => !id.startsWith('default-')).length;
+  const qs = getQuestPlayerState();
+  const cups = getCupsProgress(storedXp).wonCount;
+
+  return {
+    lessons,
+    xp: storedXp,
+    chests,
+    outfits: nonDefaultOutfits,
+    friends: qs.friendsAdded,
+    battles: qs.battlesPlayed,
+    cups,
+    quests: qs.claimedQuestIds.length,
   };
 }

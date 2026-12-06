@@ -22,6 +22,9 @@ import {
   GraduationCap,
   Settings,
   Swords,
+  Trophy,
+  Award,
+  Medal,
 } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
@@ -73,6 +76,9 @@ export default function Navbar() {
         { href: '/', label: t('nav.home') || 'Bosh sahifa', icon: Sparkles },
         { href: '/learn', label: "Darslar va Mashqlar", icon: FileText },
         { href: '/friends', label: "Do'stlar & Battle", icon: Swords },
+        { href: '/cups', label: 'Kuboklar', icon: Trophy },
+        { href: '/quests', label: 'Zadaniyalar', icon: Award },
+        { href: '/badges', label: 'Ikonkalar', icon: Medal },
       ],
     },
     {

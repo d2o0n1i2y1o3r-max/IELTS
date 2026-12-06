@@ -2,7 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import UzbekAvatar from '@/components/UzbekAvatar';
-import { getCupsProgress, AvatarLoadout } from '@/lib/gamification';
+import PlayerNameBadges from '@/components/PlayerNameBadges';
+import {
+  getCupsProgress,
+  getQuestPlayerState,
+  recordQuestEvent,
+  AvatarLoadout,
+} from '@/lib/gamification';
 import { awardLearnXp, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
 import {
   Users,
@@ -13,6 +19,7 @@ import {
   Send,
   Trophy,
   Clock,
+  Check,
   CheckCircle2,
   X,
   Zap,
@@ -27,6 +34,7 @@ interface SocialUser {
   overallLevel: string;
   plan?: string;
   avatarLoadout?: AvatarLoadout | null;
+  equippedBadgeId?: string | null;
 }
 
 interface ChatMessage {
@@ -65,6 +73,8 @@ export default function FriendsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SocialUser[]>([]);
   const [friends, setFriends] = useState<SocialUser[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState<SocialUser[]>([]);
+  const [outgoingRequestIds, setOutgoingRequestIds] = useState<string[]>([]);
   const [selectedFriend, setSelectedFriend] = useState<SocialUser | null>(null);
   const [profileModalUser, setProfileModalUser] = useState<SocialUser | null>(null);
 
@@ -98,6 +108,7 @@ export default function FriendsPage() {
         overallLevel: stored.overallLevel || 'beginner',
         plan: stored.plan || 'free',
         avatarLoadout: stored.avatarLoadout || null,
+        equippedBadgeId: getQuestPlayerState().equippedBadgeId,
       };
       setMe(current);
       // Keep directory synced
@@ -122,6 +133,8 @@ export default function FriendsPage() {
         const data = await res.json();
         setSearchResults(data.searchResults || []);
         setFriends(data.friends || []);
+        setIncomingRequests(data.incomingRequests || []);
+        setOutgoingRequestIds(data.outgoingRequestIds || []);
         setMessages(data.messages || []);
         setBattles(data.battles || []);
       }
@@ -150,6 +163,24 @@ export default function FriendsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'add_friend', userId: me.id, friendId: target.id }),
     });
+    await loadSocial();
+  };
+
+  const handleRespondRequest = async (fromUser: SocialUser, accept: boolean) => {
+    if (!me) return;
+    const res = await fetch('/api/social', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'respond_friend_request',
+        userId: me.id,
+        fromId: fromUser.id,
+        accept,
+      }),
+    });
+    if (res.ok && accept) {
+      recordQuestEvent('friendsAdded', 1);
+    }
     await loadSocial();
   };
 
@@ -226,6 +257,7 @@ export default function FriendsPage() {
       });
 
       const data = await res.json();
+      recordQuestEvent('battlesPlayed', 1);
       const awardedXp = data.awardedWinnerXp || 0;
       if (awardedXp > 0) {
         const updatedProg = awardLearnXp(awardedXp, undefined, me.id);
@@ -278,6 +310,11 @@ export default function FriendsPage() {
               >
                 <Icon className="w-4 h-4" />
                 {t.label}
+                {t.id === 'friends' && incomingRequests.length > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black leading-none">
+                    {incomingRequests.length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -286,7 +323,85 @@ export default function FriendsPage() {
 
       {/* TAB 1: FRIENDS SEARCH & LIST */}
       {activeTab === 'friends' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          {/* Rozilik jadvali (Incoming friend requests with ✓ and X) */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-amber-500" />
+                Do&apos;stlik so&apos;rovlari (Rozilik jadvali)
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-xs font-extrabold">
+                {incomingRequests.length} ta kutilmoqda
+              </span>
+            </div>
+
+            {incomingRequests.length === 0 ? (
+              <p className="text-xs text-slate-400 py-3">
+                Hozircha sizga kelgan yangi do&apos;stlik so&apos;rovlari yo&apos;q.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-extrabold uppercase text-slate-400">
+                      <th className="py-2 pr-3">O&apos;yinchi</th>
+                      <th className="py-2 px-3">XP / Kubok</th>
+                      <th className="py-2 pl-3 text-right">Rozilik</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {incomingRequests.map((req) => (
+                      <tr key={req.id}>
+                        <td className="py-2.5 pr-3">
+                          <button
+                            type="button"
+                            onClick={() => setProfileModalUser(req)}
+                            className="flex items-center gap-2.5 text-left hover:opacity-85"
+                          >
+                            <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 shrink-0">
+                              <UzbekAvatar loadout={req.avatarLoadout} variant="portrait" size={40} />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-black text-slate-900 dark:text-white">
+                                {req.name}
+                              </span>
+                              <PlayerNameBadges xp={req.xp} badgeId={req.equippedBadgeId} compact />
+                            </div>
+                          </button>
+                        </td>
+                        <td className="py-2.5 px-3 text-xs font-bold text-slate-500">
+                          {req.xp} XP · 🏆 {getCupsProgress(req.xp).wonCount} kubok
+                        </td>
+                        <td className="py-2.5 pl-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleRespondRequest(req, true)}
+                              title="Roziman — Do'st sifatida qo'shish"
+                              className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shadow-sm cursor-pointer transition"
+                            >
+                              <Check className="w-4 h-4 stroke-[3]" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRespondRequest(req, false)}
+                              title="Rad etish — Do'st bo'lmasin"
+                              className="w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-sm cursor-pointer transition"
+                            >
+                              <X className="w-4 h-4 stroke-[3]" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Search users */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
             <h2 className="font-black text-base text-slate-900 dark:text-white">Do&apos;stlarni izlash</h2>
@@ -307,6 +422,8 @@ export default function FriendsPage() {
               ) : (
                 searchResults.map((u) => {
                   const isFriend = friendIds.has(u.id);
+                  const isOutgoing = outgoingRequestIds.includes(u.id);
+                  const incomingFromUser = incomingRequests.find((r) => r.id === u.id);
                   return (
                     <div
                       key={u.id}
@@ -321,7 +438,10 @@ export default function FriendsPage() {
                           <UzbekAvatar loadout={u.avatarLoadout} variant="portrait" size={44} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-black text-slate-900 dark:text-white truncate">{u.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-sm font-black text-slate-900 dark:text-white truncate">{u.name}</p>
+                            <PlayerNameBadges xp={u.xp} badgeId={u.equippedBadgeId} compact />
+                          </div>
                           <p className="text-[11px] text-slate-500">
                             {u.xp} XP • 🏆 {getCupsProgress(u.xp).wonCount} kubok
                           </p>
@@ -329,14 +449,37 @@ export default function FriendsPage() {
                       </button>
 
                       {isFriend ? (
-                        <span className="text-[11px] font-bold text-emerald-500 px-2.5 py-1 rounded-lg bg-emerald-500/10">
+                        <span className="text-[11px] font-bold text-emerald-500 px-2.5 py-1 rounded-lg bg-emerald-500/10 shrink-0">
                           Do&apos;stingiz ✓
+                        </span>
+                      ) : incomingFromUser ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRespondRequest(u, true)}
+                            title="Roziman"
+                            className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer"
+                          >
+                            <Check className="w-4 h-4 stroke-[3]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRespondRequest(u, false)}
+                            title="Rad etish"
+                            className="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-4 h-4 stroke-[3]" />
+                          </button>
+                        </div>
+                      ) : isOutgoing ? (
+                        <span className="text-[11px] font-bold text-amber-500 px-2.5 py-1 rounded-lg bg-amber-500/10 shrink-0">
+                          So&apos;rov yuborildi
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleAddFriend(u)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 cursor-pointer"
                         >
                           <UserPlus className="w-3.5 h-3.5" /> Qo&apos;shish
                         </button>
@@ -373,7 +516,10 @@ export default function FriendsPage() {
                         <UzbekAvatar loadout={f.avatarLoadout} variant="portrait" size={44} />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-black text-slate-900 dark:text-white truncate">{f.name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-black text-slate-900 dark:text-white truncate">{f.name}</p>
+                          <PlayerNameBadges xp={f.xp} badgeId={f.equippedBadgeId} compact />
+                        </div>
                         <p className="text-[11px] text-slate-500">
                           {f.xp} XP • 🏆 {getCupsProgress(f.xp).wonCount}
                         </p>
@@ -405,6 +551,7 @@ export default function FriendsPage() {
                 ))
               )}
             </div>
+          </div>
           </div>
         </div>
       )}
@@ -457,7 +604,10 @@ export default function FriendsPage() {
                       <UzbekAvatar loadout={selectedFriend.avatarLoadout} variant="portrait" size={36} />
                     </div>
                     <div>
-                      <p className="text-sm font-black">{selectedFriend.name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm font-black">{selectedFriend.name}</p>
+                        <PlayerNameBadges xp={selectedFriend.xp} badgeId={selectedFriend.equippedBadgeId} compact />
+                      </div>
                       <p className="text-[10px] text-slate-400">Profilni ko&apos;rish uchun bosing</p>
                     </div>
                   </button>
@@ -681,7 +831,10 @@ export default function FriendsPage() {
                   <UzbekAvatar loadout={profileModalUser.avatarLoadout} variant="portrait" size={56} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black">{profileModalUser.name}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-black">{profileModalUser.name}</h3>
+                    <PlayerNameBadges xp={profileModalUser.xp} badgeId={profileModalUser.equippedBadgeId} />
+                  </div>
                   <p className="text-xs text-slate-400 uppercase">{profileModalUser.overallLevel || 'beginner'}</p>
                 </div>
               </div>
