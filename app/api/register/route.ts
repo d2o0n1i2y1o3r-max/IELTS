@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { findUserByEmail, saveUser, updateUser } from '@/lib/db';
+import { isBlockedRemovedUser } from '@/lib/blocked-users';
 import { User } from '@/lib/types';
 
 // RFC 5322 asosida sodda email regex
@@ -94,6 +95,10 @@ export async function POST(request: Request) {
 
   const name = (body.name ?? '').trim();
   const email = (body.email ?? '').trim();
+
+  if (isBlockedRemovedUser({ id: body.id, name, email })) {
+    return NextResponse.json({ error: "Bu hisob o'chirilgan." }, { status: 403 });
+  }
 
   if (!name || name.length < 2) {
     return NextResponse.json(

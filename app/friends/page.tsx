@@ -9,6 +9,7 @@ import {
   recordQuestEvent,
   AvatarLoadout,
 } from '@/lib/gamification';
+import { isBlockedRemovedUser } from '@/lib/blocked-users';
 import { awardLearnXp, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
 import {
   Users,
@@ -131,9 +132,9 @@ export default function FriendsPage() {
       const res = await fetch(`/api/social?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setSearchResults(data.searchResults || []);
-        setFriends(data.friends || []);
-        setIncomingRequests(data.incomingRequests || []);
+        setSearchResults((data.searchResults || []).filter((u: SocialUser) => !isBlockedRemovedUser(u)));
+        setFriends((data.friends || []).filter((u: SocialUser) => !isBlockedRemovedUser(u)));
+        setIncomingRequests((data.incomingRequests || []).filter((u: SocialUser) => !isBlockedRemovedUser(u)));
         setOutgoingRequestIds(data.outgoingRequestIds || []);
         setMessages(data.messages || []);
         setBattles(data.battles || []);

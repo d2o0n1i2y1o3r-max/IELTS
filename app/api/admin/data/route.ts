@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { isBlockedRemovedUser } from '@/lib/blocked-users';
 
 const DATA_FILE = path.join(process.cwd(), 'data', 'admin-data.json');
 const USERS_FILE = path.join(process.cwd(), 'data', 'users.json');
@@ -94,15 +95,20 @@ export async function GET() {
       const name = (u.name || '').toLowerCase();
       if (email.includes('@demo.') || email.includes('guest_')) return false;
       if (name.includes('(demo') || name.startsWith('mehmon')) return false;
-      if (email === 'dilgan0819@gmail.com' || u.id === 'user-dilshod-01') return false;
+      if (isBlockedRemovedUser(u)) return false;
       if (deletedIds.has(u.id) || (email && deletedEmails.has(email))) return false;
       return true;
     });
 
+    const cleanedRegistered = registeredUsers.filter((ru: any) => !isBlockedRemovedUser(ru));
+    if (cleanedRegistered.length !== registeredUsers.length) {
+      saveRegisteredUsers(cleanedRegistered);
+    }
+
     // 2. Synchronize registered users from users.json (skipping deleted accounts)
-    for (const regUser of registeredUsers) {
+    for (const regUser of cleanedRegistered) {
       const regEmail = (regUser.email || '').toLowerCase();
-      if (!regEmail || regEmail.includes('@demo.') || regEmail === 'dilgan0819@gmail.com') continue;
+      if (!regEmail || regEmail.includes('@demo.') || isBlockedRemovedUser(regUser)) continue;
       if (deletedIds.has(regUser.id) || deletedEmails.has(regEmail)) continue;
 
       const exists = users.some(

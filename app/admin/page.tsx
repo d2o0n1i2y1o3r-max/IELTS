@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { isBlockedRemovedUser } from '@/lib/blocked-users';
 import {
   ShieldCheck,
   Users,
@@ -63,7 +64,7 @@ export default function AdminPage() {
             const pEmail =
               p?.email ||
               (pName ? `${pName.toLowerCase().replace(/\s+/g, '')}@ieltsprep.uz` : '');
-            if (pName.length >= 2 && pEmail && !p?.isDemo) {
+            if (pName.length >= 2 && pEmail && !p?.isDemo && !isBlockedRemovedUser(p)) {
               await fetch('/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -89,7 +90,7 @@ export default function AdminPage() {
       if (res.ok) {
         const data = await res.json();
         setStats(data.stats);
-        setUsers(data.users || []);
+        setUsers((data.users || []).filter((u: any) => !isBlockedRemovedUser(u)));
       }
     } catch (e) {
       console.error('Fetch admin error:', e);

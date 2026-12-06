@@ -3,6 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { getUsersData, getLearnLessonsData } from '@/lib/db';
+import { isBlockedRemovedUser } from '@/lib/blocked-users';
 
 const SOCIAL_FILE = path.join(process.cwd(), 'data', 'social-data.json');
 const TMP_SOCIAL_FILE = path.join(os.tmpdir(), 'ieltsprep-social-data.json');
@@ -50,12 +51,31 @@ function getSocialStore(): SocialStore {
   };
   const tmp = readJson(TMP_SOCIAL_FILE);
   const local = readJson(SOCIAL_FILE);
+  let store: SocialStore = { ...empty, ...(local || {}) };
   if (tmp && fs.existsSync(TMP_SOCIAL_FILE)) {
     const tTime = fs.statSync(TMP_SOCIAL_FILE).mtimeMs;
     const lTime = fs.existsSync(SOCIAL_FILE) ? fs.statSync(SOCIAL_FILE).mtimeMs : 0;
-    if (tTime >= lTime) return { ...empty, ...tmp };
+    if (tTime >= lTime) store = { ...empty, ...tmp };
   }
-  return { ...empty, ...(local || {}) };
+
+  // Purge any permanently removed user entries from social store & friendships
+  const blockedIds = new Set<string>(['user-dilshod-01']);
+  for (const [id, prof] of Object.entries(store.profiles || {})) {
+    if (isBlockedRemovedUser({ id, ...(prof || {}) })) {
+      blockedIds.add(id);
+      delete store.profiles[id];
+    }
+  }
+  for (const bId of blockedIds) {
+    delete store.friendships[bId];
+  }
+  for (const [uid, list] of Object.entries(store.friendships || {})) {
+    store.friendships[uid] = (list || []).filter((fid) => !blockedIds.has(fid));
+  }
+  store.friendRequests = (store.friendRequests || []).filter(
+    (r) => !blockedIds.has(r.from) && !blockedIds.has(r.to)
+  );
+  return store;
 }
 
 function saveSocialStore(store: SocialStore) {
@@ -114,8 +134,7 @@ function getDirectoryUsers(store: SocialStore) {
     (u) =>
       u.name &&
       !String(u.email || '').includes('@demo.') &&
-      String(u.email || '').toLowerCase() !== 'dilgan0819@gmail.com' &&
-      u.id !== 'user-dilshod-01'
+      !isBlockedRemovedUser(u)
   );
 }
 
@@ -210,6 +229,9 @@ export async function POST(request: Request) {
       const user = body.user || body.profile;
       if (!user?.id || !user?.name) {
         return NextResponse.json({ error: 'Invalid user' }, { status: 400 });
+      }
+      if (isBlockedRemovedUser(user)) {
+        return NextResponse.json({ success: false, blocked: true }, { status: 403 });
       }
       store.profiles[user.id] = {
         id: user.id,
