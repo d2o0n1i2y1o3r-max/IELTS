@@ -958,10 +958,31 @@ export function getEnergyState(userPlan?: string): EnergyState & { isUnlimited: 
     } catch {}
   }
 
-  // Ensure Pro/Plus plan unlimited status if not yet set
+  // Only verified paid plans (or Admin) unlock unlimited energy
+  let isPaidVerified = false;
+  try {
+    const profRaw = localStorage.getItem('ielts_user_profile');
+    if (profRaw) {
+      const prof = JSON.parse(profRaw);
+      isPaidVerified = Boolean(prof?.planPaid || prof?.isAdmin);
+    }
+  } catch {}
+
   const now = Date.now();
   let untilMs = state.unlimitedUntil ? new Date(state.unlimitedUntil).getTime() : 0;
-  if ((!untilMs || untilMs < now) && (userPlan === 'pro' || userPlan === 'pro_yearly' || userPlan === 'plus')) {
+  if (!isPaidVerified) {
+    // Clear any stale unverified unlimited flag if user has not paid
+    if (untilMs > 0) {
+      state.unlimitedUntil = null;
+      untilMs = 0;
+      try {
+        localStorage.setItem(ENERGY_KEY, JSON.stringify(state));
+      } catch {}
+    }
+  } else if (
+    (!untilMs || untilMs < now) &&
+    (userPlan === 'pro' || userPlan === 'pro_yearly' || userPlan === 'plus')
+  ) {
     const days = userPlan === 'pro_yearly' ? 30 : userPlan === 'plus' ? 15 : 7;
     untilMs = now + days * 86400000;
     state.unlimitedUntil = new Date(untilMs).toISOString();
@@ -970,7 +991,7 @@ export function getEnergyState(userPlan?: string): EnergyState & { isUnlimited: 
     } catch {}
   }
 
-  const isUnlimited = untilMs > now;
+  const isUnlimited = isPaidVerified && untilMs > now;
   const daysLeft = isUnlimited ? Math.max(1, Math.ceil((untilMs - now) / 86400000)) : 0;
   return { ...state, isUnlimited, daysLeft };
 }

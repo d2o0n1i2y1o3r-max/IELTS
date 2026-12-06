@@ -232,6 +232,8 @@ export default function AuthPage() {
   const [recoverOpen, setRecoverOpen] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const [recoverLoading, setRecoverLoading] = useState(false);
+  const [pendingPaymentPlan, setPendingPaymentPlan] = useState<'pro' | 'pro_yearly' | 'plus' | null>(null);
+  const [paymentRequestedNotice, setPaymentRequestedNotice] = useState<string | null>(null);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
     energy: 20,
     isUnlimited: false,
@@ -271,7 +273,26 @@ export default function AuthPage() {
     setSavedAccounts(loadSavedAccounts());
 
     if (profile && !isRegisterMode) {
+      // Clear any unverified local paid plan flag if user hasn't paid yet
+      const isVerifiedAdmin = Boolean(profile.isAdmin || localStorage.getItem('ieltsprep_admin_session'));
+      if (!isVerifiedAdmin && !profile.planPaid && (profile.plan === 'pro' || profile.plan === 'plus' || profile.plan === 'pro_yearly')) {
+        profile.plan = 'free';
+        saveProfile(profile);
+      }
       setExistingProfile(profile);
+
+      // Verify server plan status (if Admin approved payment in /admin)
+      fetch(`/api/register?userId=${encodeURIComponent(String(profile.id || ''))}&email=${encodeURIComponent(String(profile.email || ''))}`)
+        .then((r) => r.json())
+        .then((srv) => {
+          if (srv?.planPaid && srv.plan && srv.plan !== 'free') {
+            const nextProf = { ...profile, plan: srv.plan, planPaid: true };
+            saveProfile(nextProf);
+            setExistingProfile(nextProf);
+          }
+        })
+        .catch(() => {});
+
       // Sync already-registered profile to server so it always appears in Admin Panel
       const profEmail =
         (profile.email as string) ||
@@ -555,12 +576,28 @@ export default function AuthPage() {
     const shownXp = Math.max(liveXp, (existingProfile.xp as number) || 0);
     const cupsInfo = getCupsProgress(shownXp);
 
-    const handleActivatePlan = (plan: 'pro' | 'pro_yearly' | 'plus') => {
-      const updated = upgradePlan(plan);
-      if (updated) {
-        setExistingProfile(updated as unknown as Record<string, unknown>);
-        setEnergyInfo(getEnergyState(plan));
-      }
+    const handleSelectPlanForPayment = (plan: 'pro' | 'pro_yearly' | 'plus') => {
+      setPendingPaymentPlan(plan);
+      setPaymentRequestedNotice(null);
+    };
+
+    const handleSendPaymentRequest = async () => {
+      if (!pendingPaymentPlan) return;
+      try {
+        await fetch('/api/admin/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'request_plan_payment',
+            userId: existingProfile.id,
+            email: existingProfile.email,
+            requestedPlan: pendingPaymentPlan,
+          }),
+        });
+      } catch {}
+      setPaymentRequestedNotice(
+        "To'lov so'rovi yuborildi! Pul tashlangach va Admin tasdiqlagach obuna avtomatik faollashadi."
+      );
     };
 
     return (
@@ -712,7 +749,7 @@ export default function AuthPage() {
           </div>
         </div>
 
-        {/* Unlimited Energy Plans */}
+        {/* Unlimited Energy Plans (Requires real payment / Admin verification) */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -725,41 +762,80 @@ export default function AuthPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={() => handleActivatePlan('pro')}
-              className={`p-3 rounded-2xl border text-left transition ${
-                existingProfile.plan === 'pro'
+              onClick={() => handleSelectPlanForPayment('pro')}
+              className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                existingProfile.plan === 'pro' && (existingProfile.planPaid || existingProfile.isAdmin)
                   ? 'border-blue-500 bg-blue-500/10'
+                  : pendingPaymentPlan === 'pro'
+                  ? 'border-blue-400 bg-blue-500/5'
                   : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
               }`}
             >
-              <div className="text-xs font-black text-blue-500">PRO Oylik</div>
+              <div className="text-xs font-black text-blue-500">PRO Oylik · 10 000 so&apos;m</div>
               <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">1 hafta cheksiz ⚡</div>
             </button>
             <button
               type="button"
-              onClick={() => handleActivatePlan('plus')}
-              className={`p-3 rounded-2xl border text-left transition ${
-                existingProfile.plan === 'plus'
+              onClick={() => handleSelectPlanForPayment('plus')}
+              className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                existingProfile.plan === 'plus' && (existingProfile.planPaid || existingProfile.isAdmin)
                   ? 'border-purple-500 bg-purple-500/10'
+                  : pendingPaymentPlan === 'plus'
+                  ? 'border-purple-400 bg-purple-500/5'
                   : 'border-slate-200 dark:border-slate-800 hover:border-purple-400'
               }`}
             >
-              <div className="text-xs font-black text-purple-500">PLUS Tarifi</div>
+              <div className="text-xs font-black text-purple-500">PLUS Tarifi · 20 000 so&apos;m</div>
               <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Yarim oy (15 kun) ∞</div>
             </button>
             <button
               type="button"
-              onClick={() => handleActivatePlan('pro_yearly')}
-              className={`p-3 rounded-2xl border text-left transition ${
-                existingProfile.plan === 'pro_yearly'
+              onClick={() => handleSelectPlanForPayment('pro_yearly')}
+              className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                existingProfile.plan === 'pro_yearly' && (existingProfile.planPaid || existingProfile.isAdmin)
                   ? 'border-amber-500 bg-amber-500/10'
+                  : pendingPaymentPlan === 'pro_yearly'
+                  ? 'border-amber-400 bg-amber-500/5'
                   : 'border-slate-200 dark:border-slate-800 hover:border-amber-400'
               }`}
             >
-              <div className="text-xs font-black text-amber-500">PRO Yillik</div>
+              <div className="text-xs font-black text-amber-500">PRO Yillik · 90 000 so&apos;m</div>
               <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">1 oy cheksiz ⚡</div>
             </button>
           </div>
+
+          {pendingPaymentPlan && !(existingProfile.planPaid || existingProfile.isAdmin) && (
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5 text-xs">
+              <div className="font-black text-amber-500">
+                💳 To‘lov qilinmagan ({pendingPaymentPlan === 'pro' ? "PRO Oylik — 10 000 so'm" : pendingPaymentPlan === 'plus' ? "PLUS Tarifi — 20 000 so'm" : "PRO Yillik — 90 000 so'm"})
+              </div>
+              <p className="text-slate-600 dark:text-slate-300">
+                Obuna pul tashlanmasdan bepulga yoqilmaydi. To‘lovni amalga oshirganingizdan so‘ng so‘rov yuboring — Admin tasdiqlashi bilan cheksiz energiya yoqiladi.
+              </p>
+              {paymentRequestedNotice ? (
+                <div className="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-500 font-bold">
+                  {paymentRequestedNotice}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSendPaymentRequest}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black cursor-pointer"
+                  >
+                    To‘lov so‘rovini yuborish
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPaymentPlan(null)}
+                    className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                  >
+                    Yopish
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Target Band & Goal */}

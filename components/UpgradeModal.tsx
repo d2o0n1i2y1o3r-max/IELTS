@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Check, Crown, Sparkles, X, Zap, ShieldCheck } from 'lucide-react';
-import { PRO_PRICING, upgradePlan } from '@/lib/userAuth';
+import { PRO_PRICING, getStoredUser } from '@/lib/userAuth';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -27,17 +27,26 @@ export default function UpgradeModal({
 
   const handleUpgrade = async () => {
     setLoading(true);
-    // Simulate activation / save PRO plan
+    try {
+      const u = getStoredUser();
+      await fetch('/api/admin/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'request_plan_payment',
+          userId: u?.id,
+          email: u?.email,
+          requestedPlan: billing === 'yearly' ? 'pro_yearly' : 'pro',
+        }),
+      });
+    } catch {}
+    setLoading(false);
+    setSuccess(true);
     setTimeout(() => {
-      upgradePlan(billing === 'yearly' ? 'pro_yearly' : 'pro');
-      setLoading(false);
-      setSuccess(true);
-      setTimeout(() => {
-        setSuccess(false);
-        onClose();
-        if (onSuccess) onSuccess();
-      }, 1500);
-    }, 800);
+      setSuccess(false);
+      onClose();
+      if (onSuccess) onSuccess();
+    }, 2000);
   };
 
   return (
@@ -136,8 +145,8 @@ export default function UpgradeModal({
 
         {/* Success Message or Action Button */}
         {success ? (
-          <div className="py-3 px-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-center font-bold text-sm animate-in zoom-in-95">
-            🎉 Tabriklaymiz! PRO tarif muvaffaqiyatli faollashtirildi!
+          <div className="py-3 px-4 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-center font-bold text-sm animate-in zoom-in-95">
+            ⏳ To&apos;lov so&apos;rovi yuborildi! Pul tashlangach va Admin tasdiqlagach PRO tarif faollashtiriladi.
           </div>
         ) : (
           <button

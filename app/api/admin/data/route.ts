@@ -179,15 +179,29 @@ export async function POST(request: Request) {
     let users = data.users || [];
 
     if (action === 'update_plan') {
+      const isPaidTier = newPlan === 'pro' || newPlan === 'pro_yearly' || newPlan === 'plus';
       users = users.map((u: any) => {
         if (u.id === userId) {
-          return { ...u, plan: newPlan, isDemo: newPlan === 'demo' };
+          return { ...u, plan: newPlan, planPaid: isPaidTier, requestedPlan: null, isDemo: newPlan === 'demo' };
         }
         return u;
       });
       data.users = users;
       saveAdminData(data);
       return NextResponse.json({ success: true, users });
+    }
+
+    if (action === 'request_plan_payment') {
+      const { requestedPlan } = body;
+      users = users.map((u: any) => {
+        if (u.id === userId || (email && (u.email || '').toLowerCase() === String(email).toLowerCase())) {
+          return { ...u, requestedPlan, paymentRequestedAt: new Date().toISOString() };
+        }
+        return u;
+      });
+      data.users = users;
+      saveAdminData(data);
+      return NextResponse.json({ success: true, pending: true });
     }
 
     if (action === 'delete') {

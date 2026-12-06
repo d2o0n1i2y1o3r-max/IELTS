@@ -175,3 +175,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Saqlashda xato yuz berdi. Qayta urinib ko'ring." }, { status: 500 });
   }
 }
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId') || '';
+    const email = (searchParams.get('email') || '').toLowerCase().trim();
+    const useTmp = fs.existsSync(TMP_ADMIN_DATA_FILE);
+    const srcFile = useTmp ? TMP_ADMIN_DATA_FILE : ADMIN_DATA_FILE;
+    if (!fs.existsSync(srcFile)) {
+      return NextResponse.json({ plan: 'free', planPaid: false });
+    }
+    const store = JSON.parse(fs.readFileSync(srcFile, 'utf-8') || '{"users":[]}');
+    const found = (store.users || []).find(
+      (u: any) => (userId && u.id === userId) || (email && String(u.email || '').toLowerCase() === email)
+    );
+    if (!found) {
+      return NextResponse.json({ plan: 'free', planPaid: false });
+    }
+    return NextResponse.json({
+      plan: found.plan || 'free',
+      planPaid: Boolean(found.planPaid),
+      requestedPlan: found.requestedPlan || null,
+    });
+  } catch {
+    return NextResponse.json({ plan: 'free', planPaid: false });
+  }
+}
