@@ -25,6 +25,9 @@ import {
   Trophy,
   Award,
   Medal,
+  Gamepad2,
+  Wrench,
+  BookOpen,
 } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
@@ -79,6 +82,9 @@ export default function Navbar() {
         { href: '/cups', label: 'Kuboklar', icon: Trophy },
         { href: '/quests', label: 'Zadaniyalar', icon: Award },
         { href: '/badges', label: 'Ikonkalar', icon: Medal },
+        { href: '/games', label: "O'yinlar", icon: Gamepad2 },
+        { href: '/tools', label: 'Vositalar', icon: Wrench },
+        { href: '/guide', label: "Qo'llanma", icon: BookOpen },
       ],
     },
     {

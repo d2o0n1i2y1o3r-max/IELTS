@@ -23,7 +23,7 @@ import TopicTheoryModal from '@/components/TopicTheoryModal';
 import GameModeModal from '@/components/GameModeModal';
 import CreatureMascot from '@/components/CreatureMascot';
 import { mergeAndSaveProgress, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
-import { getEnergyState, getCupsProgress, TOTAL_CUPS, XP_PER_CUP } from '@/lib/gamification';
+import { getEnergyState, getCupsProgress, isAdminMode, TOTAL_CUPS, XP_PER_CUP } from '@/lib/gamification';
 import { GameMode } from '@/lib/types';
 
 type LevelKey = 'beginner' | 'elementary' | 'intermediate' | 'upper' | 'advanced';
@@ -202,7 +202,10 @@ export default function LearnPage() {
   // The maximum level index the user has currently unlocked
   const maxUnlockedLevelIndex = Math.max(registeredIndex, xpLevelIndex);
 
+  const adminUnlocked = isAdminMode();
+
   const isLevelUnlocked = (levelId: LevelKey) => {
+    if (adminUnlocked) return true;
     const idx = LEVEL_ORDER.indexOf(levelId);
     return idx <= maxUnlockedLevelIndex;
   };
@@ -318,11 +321,16 @@ export default function LearnPage() {
               <Sparkles className="w-3.5 h-3.5" />
               Sizning Hozirgi Darajangiz
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
               <span>{levelInfo.label}</span>
               <span className="text-xs px-2.5 py-1 rounded-xl bg-blue-500 text-white font-bold">
                 {levelInfo.band}
               </span>
+              {adminUnlocked && (
+                <span className="text-xs px-2.5 py-1 rounded-xl bg-amber-500 text-slate-950 font-black">
+                  🛡️ Admin: Hamma mashqlar ochiq
+                </span>
+              )}
             </h1>
           </div>
 
@@ -591,9 +599,9 @@ export default function LearnPage() {
               .every((s) => s.stars > 0);
 
             // Sequential node unlocking:
-            // Node 0 is always unlocked.
-            // Node i is unlocked if Node i-1 is completed!
+            // Admin sees and can play every single exercise; normal users unlock sequentially.
             const isStepUnlocked = (sIdx: number): boolean => {
+              if (adminUnlocked) return true;
               if (sIdx === 0) return true;
               if (sIdx === 4) {
                 // Chest unlocks only if lessons 0, 1, 2, 3 are all done!
@@ -678,7 +686,7 @@ export default function LearnPage() {
 
                       // 1. CHEST NODE (Checkpoint 5)
                       if (step.type === 'chest') {
-                        const canOpen = areLessonsBeforeChestDone;
+                        const canOpen = areLessonsBeforeChestDone || adminUnlocked;
                         return (
                           <div
                             key={`chest-${sIdx}`}

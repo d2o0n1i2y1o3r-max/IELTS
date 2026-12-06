@@ -24,6 +24,8 @@ import {
   Crown,
   Award,
   Medal,
+  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
 import AvatarWardrobeModal from '@/components/AvatarWardrobeModal';
@@ -35,6 +37,7 @@ import {
   getCupsProgress,
   getWardrobeState,
   getQuestPlayerState,
+  grantAdminFullAccess,
   AvatarLoadout,
 } from '@/lib/gamification';
 import { readLocalProgressSafe } from '@/lib/learn-xp';
@@ -179,6 +182,11 @@ export default function AuthPage() {
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
   const [equippedBadgeId, setEquippedBadgeId] = useState<string | null>(null);
   const [liveXp, setLiveXp] = useState(0);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [adminLoading, setAdminLoading] = useState(false);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
     energy: 20,
     isUnlimited: false,
@@ -362,11 +370,62 @@ export default function AuthPage() {
     if (confirm("Hisobingizdan chiqmoqchimisiz?")) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('ielts_user_profile');
+        localStorage.removeItem('ieltsprep_admin_session');
         window.dispatchEvent(new Event('ielts_auth_changed'));
       }
       setExistingProfile(null);
       setEditMode(false);
       setStep(1);
+    }
+  };
+
+  const handleAdminRegisterLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminError(null);
+    setAdminLoading(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: adminEmail.trim(), password: adminPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setAdminError(data.error || "Gmail yoki parol noto'g'ri!");
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('ieltsprep_admin_session', data.admin.token);
+      }
+
+      const adminProfile = {
+        id: 'user-doniyor-admin',
+        name: 'Doniyor (Admin)',
+        nickname: 'Doniyor (Admin)',
+        email: data.admin.email,
+        isAdmin: true,
+        isDemo: false,
+        plan: 'plus',
+        activeModel: 'chatgpt',
+        overallLevel: 'advanced' as Level,
+        targetBand: '9.0',
+        goal: 'general',
+        weeklyGoalMinutes: 60,
+        xp: 90000,
+        streak: 30,
+        createdAt: new Date().toISOString(),
+      };
+
+      saveProfile(adminProfile);
+      grantAdminFullAccess();
+      setExistingProfile(adminProfile);
+      setEditMode(false);
+      setStep(0);
+    } catch {
+      setAdminError('Tarmoq xatosi. Qayta urinib ko‘ring.');
+    } finally {
+      setAdminLoading(false);
     }
   };
 
@@ -715,13 +774,13 @@ export default function AuthPage() {
               <span className="text-lg font-black text-slate-900 dark:text-white">IELTSPrep</span>
             </button>
             <nav className="flex items-center gap-5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">
-              <button type="button" onClick={() => router.push('/#section-games')} className="hover:text-orange-500">
+              <button type="button" onClick={() => router.push('/games')} className="hover:text-orange-500">
                 O&apos;yinlar
               </button>
-              <button type="button" onClick={() => router.push('/#section-tools')} className="hover:text-orange-500">
+              <button type="button" onClick={() => router.push('/tools')} className="hover:text-orange-500">
                 Vositalar
               </button>
-              <button type="button" onClick={() => router.push('/#section-guide')} className="hover:text-orange-500">
+              <button type="button" onClick={() => router.push('/guide')} className="hover:text-orange-500">
                 Qo&apos;llanma
               </button>
             </nav>
@@ -773,8 +832,65 @@ export default function AuthPage() {
             <p className="text-xs text-slate-400 text-right">{nickname.length}/25 belgi</p>
           </div>
 
+          {/* Admin Login directly under name input */}
+          <div className="rounded-2xl border border-amber-500/35 bg-amber-500/5 dark:bg-slate-900/90 p-4 space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setAdminOpen((v) => !v);
+                setAdminError(null);
+              }}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-amber-600 dark:text-amber-400">
+                <ShieldCheck className="w-4 h-4" />
+                Admin (Gmail va parol bilan barcha narsani ochish)
+              </span>
+              <span className="text-xs font-bold text-slate-500">
+                {adminOpen ? 'Yopish ▲' : 'Ochish ▼'}
+              </span>
+            </button>
+
+            {adminOpen && (
+              <form onSubmit={handleAdminRegisterLogin} className="space-y-3 pt-2 border-t border-amber-500/20">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Admin hisobi bilan kirsangiz barcha darslar, mashqlar, 1,058 ta zadaniya, barcha ikonkalar, barcha skinlar va 30 ta kubok ochiladi!
+                </p>
+                {adminError && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-bold text-rose-500">
+                    {adminError}
+                  </div>
+                )}
+                <input
+                  type="email"
+                  required
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder="Admin Gmail (masalan: ...@gmail.com)"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:border-amber-500"
+                />
+                <input
+                  type="password"
+                  required
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  placeholder="Admin paroli"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:border-amber-500"
+                />
+                <button
+                  type="submit"
+                  disabled={adminLoading}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-60"
+                >
+                  <Lock className="w-4 h-4" />
+                  {adminLoading ? 'Tekshirilmoqda...' : 'Admin bo‘lib kirish (Hammasini olish)'}
+                </button>
+              </form>
+            )}
+          </div>
+
           <div className="p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
-            🔒 Ro'yxatdan o'tgach barcha IELTS mashqlari va AI baholash xizmatlari ochiladi.
+            ✨ O&apos;yinlar, Vositalar va Qo&apos;llanma hamma uchun ochiq — ro&apos;yxatdan o&apos;tsangiz natijalaringiz saqlanadi.
           </div>
         </div>
       )}

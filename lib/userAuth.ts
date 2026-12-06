@@ -182,5 +182,10 @@ export function setActiveModel(model: AIModelType): UserProfile | null {
 }
 
 export function logoutUser(): void {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('ieltsprep_admin_session');
+    } catch {}
+  }
   saveStoredUser(null);
 }

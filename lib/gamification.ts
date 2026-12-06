@@ -846,9 +846,87 @@ function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function isAdminMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (localStorage.getItem('ieltsprep_admin_session')) return true;
+    const raw = localStorage.getItem('ielts_user_profile');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p?.isAdmin) return true;
+    }
+  } catch {}
+  return false;
+}
+
+export function grantAdminFullAccess(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const allOutfitIds = OUTFIT_CATALOG.map((o) => o.id);
+    const currentW = getWardrobeState();
+    localStorage.setItem(
+      WARDROBE_KEY,
+      JSON.stringify({
+        ...currentW,
+        unlockedIds: allOutfitIds,
+        freeRareClaimed: true,
+      })
+    );
+
+    const allQuestIds = QUEST_CATALOG.map((q) => q.id);
+    const allBadgeIds = ALL_BADGE_ICONS.map((b) => b.id);
+    let existingEquipped: string | null = null;
+    try {
+      const qRaw = localStorage.getItem(QUEST_STATE_KEY);
+      if (qRaw) existingEquipped = JSON.parse(qRaw)?.equippedBadgeId || null;
+    } catch {}
+    localStorage.setItem(
+      QUEST_STATE_KEY,
+      JSON.stringify({
+        claimedQuestIds: allQuestIds,
+        unlockedBadgeIds: allBadgeIds,
+        equippedBadgeId: existingEquipped || 'badge-divine-phoenix',
+        battlesPlayed: 99,
+        friendsAdded: 50,
+        baselineVersion: 2,
+        baseline: { lessons: 0, xp: 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0 },
+      })
+    );
+
+    localStorage.setItem(
+      ENERGY_KEY,
+      JSON.stringify({
+        energy: 999,
+        lastDate: todayKey(),
+        unlimitedUntil: new Date(Date.now() + 3650 * 86400000).toISOString(),
+      })
+    );
+
+    const lpRaw = localStorage.getItem('ielts_learn_progress');
+    const lp = lpRaw ? JSON.parse(lpRaw) : { userId: 'user-doniyor-admin', completedLessons: {}, xp: 90000 };
+    lp.xp = Math.max(Number(lp.xp || 0), 90000);
+    lp.lastActiveDate = new Date().toISOString();
+    localStorage.setItem('ielts_learn_progress', JSON.stringify(lp));
+
+    window.dispatchEvent(new Event('ielts_wardrobe_changed'));
+    window.dispatchEvent(new Event('ielts_badges_changed'));
+    window.dispatchEvent(new Event('ielts_energy_changed'));
+    window.dispatchEvent(new Event('ielts_auth_changed'));
+  } catch {}
+}
+
 export function getEnergyState(userPlan?: string): EnergyState & { isUnlimited: boolean; daysLeft: number } {
   if (typeof window === 'undefined') {
     return { energy: 20, lastDate: todayKey(), unlimitedUntil: null, isUnlimited: false, daysLeft: 0 };
+  }
+  if (isAdminMode()) {
+    return {
+      energy: 999,
+      lastDate: todayKey(),
+      unlimitedUntil: new Date(Date.now() + 3650 * 86400000).toISOString(),
+      isUnlimited: true,
+      daysLeft: 999,
+    };
   }
 
   let state: EnergyState = { energy: 20, lastDate: todayKey(), unlimitedUntil: null };
@@ -954,14 +1032,23 @@ const DEFAULT_WARDROBE: WardrobeState = {
 
 export function getWardrobeState(): WardrobeState {
   if (typeof window === 'undefined') return DEFAULT_WARDROBE;
+  const admin = isAdminMode();
   try {
     const raw = localStorage.getItem(WARDROBE_KEY);
-    if (!raw) return DEFAULT_WARDROBE;
+    if (!raw) {
+      if (!admin) return DEFAULT_WARDROBE;
+      return {
+        ...DEFAULT_WARDROBE,
+        unlockedIds: OUTFIT_CATALOG.map((o) => o.id),
+        freeRareClaimed: true,
+      };
+    }
     const parsed = JSON.parse(raw);
+    const unlockedIds = Array.isArray(parsed.unlockedIds) ? parsed.unlockedIds : DEFAULT_WARDROBE.unlockedIds;
     return {
-      unlockedIds: Array.isArray(parsed.unlockedIds) ? parsed.unlockedIds : DEFAULT_WARDROBE.unlockedIds,
+      unlockedIds: admin ? OUTFIT_CATALOG.map((o) => o.id) : unlockedIds,
       puzzlePieces: parsed.puzzlePieces || {},
-      freeRareClaimed: Boolean(parsed.freeRareClaimed),
+      freeRareClaimed: admin ? true : Boolean(parsed.freeRareClaimed),
       loadout: { ...DEFAULT_WARDROBE.loadout, ...(parsed.loadout || {}) },
     };
   } catch {
@@ -1556,9 +1643,21 @@ export function getQuestPlayerState(xpHint?: number): QuestPlayerState {
   if (typeof window === 'undefined') {
     return { claimedQuestIds: [], unlockedBadgeIds: [], equippedBadgeId: null, battlesPlayed: 0, friendsAdded: 0 };
   }
+  const admin = isAdminMode();
   try {
     const raw = localStorage.getItem(QUEST_STATE_KEY);
     if (!raw) {
+      if (admin) {
+        return {
+          claimedQuestIds: QUEST_CATALOG.map((q) => q.id),
+          unlockedBadgeIds: ALL_BADGE_ICONS.map((b) => b.id),
+          equippedBadgeId: 'badge-divine-phoenix',
+          battlesPlayed: 99,
+          friendsAdded: 50,
+          baselineVersion: 2,
+          baseline: { lessons: 0, xp: 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0 },
+        };
+      }
       const snap = readRawPreQuestSnapshot(xpHint || 0, 0, 0);
       const initial: QuestPlayerState = {
         claimedQuestIds: [],
@@ -1573,6 +1672,17 @@ export function getQuestPlayerState(xpHint?: number): QuestPlayerState {
       return initial;
     }
     const p = JSON.parse(raw);
+    if (admin) {
+      return {
+        claimedQuestIds: QUEST_CATALOG.map((q) => q.id),
+        unlockedBadgeIds: ALL_BADGE_ICONS.map((b) => b.id),
+        equippedBadgeId: p.equippedBadgeId || 'badge-divine-phoenix',
+        battlesPlayed: Math.max(99, Number(p.battlesPlayed || 0)),
+        friendsAdded: Math.max(50, Number(p.friendsAdded || 0)),
+        baselineVersion: 2,
+        baseline: p.baseline || { lessons: 0, xp: 0, chests: 0, outfits: 0, friends: 0, battles: 0, cups: 0 },
+      };
+    }
     const state: QuestPlayerState = {
       claimedQuestIds: Array.isArray(p.claimedQuestIds) ? p.claimedQuestIds : [],
       unlockedBadgeIds: Array.isArray(p.unlockedBadgeIds) ? p.unlockedBadgeIds : [],

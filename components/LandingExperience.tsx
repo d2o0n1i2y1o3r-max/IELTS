@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import Logo from './Logo';
 import LanguageSwitcher from './LanguageSwitcher';
 import {
@@ -48,27 +49,27 @@ export default function LandingExperience({ onStart }: LandingExperienceProps) {
           </div>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
-            <button
-              type="button"
-              onClick={() => scrollTo('section-games', 'games')}
+            <Link
+              href="/games"
+              onClick={() => setActiveNav('games')}
               className={`hover:text-slate-950 transition ${activeNav === 'games' ? 'text-orange-600 font-bold' : ''}`}
             >
               O&apos;yinlar
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('section-tools', 'tools')}
+            </Link>
+            <Link
+              href="/tools"
+              onClick={() => setActiveNav('tools')}
               className={`hover:text-slate-950 transition ${activeNav === 'tools' ? 'text-orange-600 font-bold' : ''}`}
             >
               Vositalar
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('section-guide', 'guide')}
+            </Link>
+            <Link
+              href="/guide"
+              onClick={() => setActiveNav('guide')}
               className={`hover:text-slate-950 transition ${activeNav === 'guide' ? 'text-orange-600 font-bold' : ''}`}
             >
               Qo&apos;llanma
-            </button>
+            </Link>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -151,14 +152,22 @@ export default function LandingExperience({ onStart }: LandingExperienceProps) {
         {/* O'YINLAR */}
         <section id="section-games" className="border-t border-slate-100 bg-slate-50/70 py-14">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-2xl bg-orange-100 text-orange-600">
-                <Gamepad2 className="w-6 h-6" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 rounded-2xl bg-orange-100 text-orange-600">
+                  <Gamepad2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900">O&apos;yinlar</h2>
+                  <p className="text-sm text-slate-500">IELTS Labirint, So‘z Pazzl, Sinonim Juftligi va 30 ta Kubok</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-2xl font-black text-slate-900">O&apos;yinlar</h2>
-                <p className="text-sm text-slate-500">Har bir darajada 50 ta mavzu, 30 ta kubok va do&apos;stlar bellashuvi</p>
-              </div>
+              <Link
+                href="/games"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition"
+              >
+                O&apos;yinlarni ochish <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -190,14 +199,22 @@ export default function LandingExperience({ onStart }: LandingExperienceProps) {
         {/* VOSITALAR */}
         <section id="section-tools" className="border-t border-slate-100 py-14 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-2xl bg-blue-100 text-blue-600">
-                <Wrench className="w-6 h-6" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 rounded-2xl bg-blue-100 text-blue-600">
+                  <Wrench className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900">Vositalar</h2>
+                  <p className="text-sm text-slate-500">IELTS ning barcha bo&apos;limlari uchun sun&apos;iy intellekt yordamchisi va kalkulyatorlar</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-2xl font-black text-slate-900">Vositalar</h2>
-                <p className="text-sm text-slate-500">IELTS ning barcha bo&apos;limlari uchun sun&apos;iy intellekt yordamchisi</p>
-              </div>
+              <Link
+                href="/tools"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition"
+              >
+                Vositalarni ochish <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -223,14 +240,22 @@ export default function LandingExperience({ onStart }: LandingExperienceProps) {
         {/* QO'LLANMA */}
         <section id="section-guide" className="border-t border-slate-100 bg-slate-50/70 py-14">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-2xl bg-emerald-100 text-emerald-600">
-                <BookOpen className="w-6 h-6" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 rounded-2xl bg-emerald-100 text-emerald-600">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900">Qo&apos;llanma</h2>
+                  <p className="text-sm text-slate-500">Qisqa qadamlar bilan Band 9.0 sari tizimli yo&apos;l xaritasi</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-2xl font-black text-slate-900">Qo&apos;llanma</h2>
-                <p className="text-sm text-slate-500">Qisqa qadamlar bilan Band 9.0 sari tizimli yo&apos;l xaritasi</p>
-              </div>
+              <Link
+                href="/guide"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition"
+              >
+                Qo&apos;llanmani ochish <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
