@@ -22,13 +22,11 @@ import {
   GraduationCap,
   Settings,
   Swords,
-  Zap,
 } from 'lucide-react';
-import ThemeToggle from './ThemeToggle';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
 import UzbekAvatar from './UzbekAvatar';
-import { getEnergyState, getWardrobeState, AvatarLoadout } from '@/lib/gamification';
+import { getWardrobeState, AvatarLoadout } from '@/lib/gamification';
 import { useTranslation } from 'react-i18next';
 import { getStoredUser, logoutUser, UserProfile } from '@/lib/userAuth';
 
@@ -36,11 +34,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
-  const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
-    energy: 20,
-    isUnlimited: false,
-    daysLeft: 0,
-  });
   const pathname = usePathname();
   const { t } = useTranslation();
 
@@ -49,16 +42,13 @@ export default function Navbar() {
       const u = getStoredUser();
       setUserProfile(u);
       setAvatarLoadout(getWardrobeState().loadout);
-      setEnergyInfo(getEnergyState(u?.plan));
     };
     syncAll();
     window.addEventListener('ielts_auth_changed', syncAll);
     window.addEventListener('ielts_wardrobe_changed', syncAll);
-    window.addEventListener('ielts_energy_changed', syncAll);
     return () => {
       window.removeEventListener('ielts_auth_changed', syncAll);
       window.removeEventListener('ielts_wardrobe_changed', syncAll);
-      window.removeEventListener('ielts_energy_changed', syncAll);
     };
   }, []);
 
@@ -238,15 +228,10 @@ export default function Navbar() {
           {renderNavLinks()}
         </div>
 
-        {/* Bottom Actions Area: Language & Theme */}
+        {/* Bottom Actions Area: Language */}
         <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-center justify-between gap-2">
             <LanguageSwitcher />
-            <span className="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-black flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5" />
-              {energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft}k)` : energyInfo.energy}
-            </span>
-            <ThemeToggle />
           </div>
           {userProfile && (
             <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
@@ -286,7 +271,6 @@ export default function Navbar() {
         </Link>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -338,7 +322,6 @@ export default function Navbar() {
             <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50 dark:bg-slate-900/50">
               <div className="flex items-center justify-between">
                 <LanguageSwitcher />
-                <ThemeToggle />
               </div>
               {userProfile && (
                 <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">

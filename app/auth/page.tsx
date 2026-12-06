@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
 import AvatarWardrobeModal from '@/components/AvatarWardrobeModal';
+import ThemeToggle from '@/components/ThemeToggle';
 import Logo from '@/components/Logo';
 import {
   getEnergyState,
@@ -428,6 +429,11 @@ export default function AuthPage() {
             </button>
 
             <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-black flex items-center gap-1">
+                <Zap className="w-4 h-4" />
+                {energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft}k)` : energyInfo.energy}
+              </span>
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={handleStartEdit}
