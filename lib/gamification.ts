@@ -1004,7 +1004,7 @@ export const BADGE_XP_COST_BY_RARITY: Record<CupRarity, number> = {
   divine: 3000,
 };
 
-export const QUEST_CATALOG: QuestDefinition[] = [
+const CORE_QUESTS: QuestDefinition[] = [
   {
     id: 'q-first-lesson',
     title: 'Birinchi Qadam',
@@ -1245,7 +1245,7 @@ export const ALL_BADGE_ICONS: BadgeIconItem[] = (() => {
   const result: BadgeIconItem[] = [];
   const usedIds = new Set<string>();
 
-  for (const q of QUEST_CATALOG) {
+  for (const q of CORE_QUESTS) {
     if (!usedIds.has(q.rewardBadge.id)) {
       usedIds.add(q.rewardBadge.id);
       result.push(q.rewardBadge);
@@ -1288,6 +1288,108 @@ export const ALL_BADGE_ICONS: BadgeIconItem[] = (() => {
   }
 
   return result;
+})();
+
+const QUEST_REWARD_XP_BY_RARITY: Record<CupRarity, number> = {
+  common: 20,
+  uncommon: 35,
+  rare: 60,
+  'super-rare': 90,
+  epic: 140,
+  mythic: 210,
+  legendary: 320,
+  divine: 500,
+};
+
+const QUEST_METRIC_RANGES: Record<
+  CupRarity,
+  Record<QuestDefinition['metric'], [number, number]>
+> = {
+  common: { lessons: [1, 8], xp: [15, 250], chests: [1, 3], outfits: [1, 4], friends: [1, 2], battles: [1, 2], cups: [1, 1], quests: [1, 5] },
+  uncommon: { lessons: [4, 18], xp: [150, 700], chests: [2, 6], outfits: [2, 10], friends: [1, 3], battles: [2, 5], cups: [1, 1], quests: [4, 20] },
+  rare: { lessons: [10, 35], xp: [600, 2200], chests: [4, 12], outfits: [6, 24], friends: [2, 5], battles: [3, 9], cups: [1, 2], quests: [12, 55] },
+  'super-rare': { lessons: [20, 60], xp: [1800, 5500], chests: [8, 20], outfits: [14, 42], friends: [3, 8], battles: [6, 16], cups: [1, 4], quests: [35, 110] },
+  epic: { lessons: [35, 95], xp: [4000, 12000], chests: [14, 32], outfits: [25, 70], friends: [5, 14], battles: [12, 28], cups: [2, 7], quests: [75, 210] },
+  mythic: { lessons: [60, 145], xp: [9000, 26000], chests: [22, 52], outfits: [45, 110], friends: [8, 20], battles: [20, 48], cups: [4, 13], quests: [150, 380] },
+  legendary: { lessons: [95, 220], xp: [22000, 56000], chests: [35, 80], outfits: [75, 165], friends: [12, 28], battles: [35, 78], cups: [8, 21], quests: [280, 650] },
+  divine: { lessons: [150, 340], xp: [45000, 90000], chests: [55, 120], outfits: [110, 224], friends: [15, 45], battles: [55, 115], cups: [14, 30], quests: [480, 950] },
+};
+
+function formatGeneratedQuestDesc(metric: QuestDefinition['metric'], target: number): { titlePrefix: string; desc: string } {
+  switch (metric) {
+    case 'lessons':
+      return { titlePrefix: 'Darslar', desc: `${target.toLocaleString()} ta dars/mashqni muvaffaqiyatli yakunlang.` };
+    case 'xp':
+      return { titlePrefix: 'XP Marra', desc: `Jami ${target.toLocaleString()} XP to‘plang.` };
+    case 'chests':
+      return { titlePrefix: 'Sandiqlar', desc: `${target.toLocaleString()} ta sehrli sandiqni oching.` };
+    case 'outfits':
+      return { titlePrefix: 'Garderob', desc: `${target.toLocaleString()} ta milliy kiyim yoki skin oching.` };
+    case 'friends':
+      return { titlePrefix: 'Do‘stlik', desc: `${target.toLocaleString()} ta do‘st orttiring.` };
+    case 'battles':
+      return { titlePrefix: 'Battle', desc: `Do‘stlar bilan ${target.toLocaleString()} ta Battle o‘tkazing.` };
+    case 'cups':
+      return { titlePrefix: 'Kuboklar', desc: `Kamida ${target.toLocaleString()} ta Kubokni yuting.` };
+    case 'quests':
+      return { titlePrefix: 'Zadaniyalar', desc: `${target.toLocaleString()} ta zadaniyani topshiring.` };
+  }
+}
+
+export const QUEST_CATALOG: QuestDefinition[] = (() => {
+  const quests: QuestDefinition[] = [...CORE_QUESTS];
+  const coveredBadges = new Set(CORE_QUESTS.map((q) => q.rewardBadge.id));
+  const tierCounters: Record<CupRarity, number> = {
+    common: 0,
+    uncommon: 0,
+    rare: 0,
+    'super-rare': 0,
+    epic: 0,
+    mythic: 0,
+    legendary: 0,
+    divine: 0,
+  };
+  const allMetrics: QuestDefinition['metric'][] = [
+    'lessons',
+    'xp',
+    'chests',
+    'outfits',
+    'friends',
+    'battles',
+    'cups',
+    'quests',
+  ];
+
+  for (const badge of ALL_BADGE_ICONS) {
+    if (coveredBadges.has(badge.id)) continue;
+    coveredBadges.add(badge.id);
+
+    const tierIdx = tierCounters[badge.rarity];
+    tierCounters[badge.rarity] = tierIdx + 1;
+
+    let metric = allMetrics[tierIdx % allMetrics.length];
+    if ((badge.rarity === 'common' || badge.rarity === 'uncommon') && metric === 'cups') {
+      metric = tierIdx % 2 === 0 ? 'lessons' : 'xp';
+    }
+
+    const [minT, maxT] = QUEST_METRIC_RANGES[badge.rarity][metric];
+    const progressRatio = tierIdx / 129;
+    const rawTarget = Math.round(minT + (maxT - minT) * progressRatio);
+    const target = metric === 'xp' ? Math.max(10, Math.round(rawTarget / 10) * 10) : Math.max(1, rawTarget);
+    const { titlePrefix, desc } = formatGeneratedQuestDesc(metric, target);
+
+    quests.push({
+      id: `q-${badge.id}`,
+      title: `${titlePrefix}: ${badge.name}`,
+      description: desc,
+      metric,
+      target,
+      rewardXp: QUEST_REWARD_XP_BY_RARITY[badge.rarity],
+      rewardBadge: badge,
+    });
+  }
+
+  return quests;
 })();
 
 export function unlockBadgeIdsInState(badgeIds: string[]): QuestPlayerState {
