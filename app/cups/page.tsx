@@ -13,6 +13,7 @@ import {
   Flag,
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
+import CupArt from '@/components/CupArt';
 import {
   AvatarLoadout,
   CUP_CATALOG,
@@ -179,12 +180,8 @@ export default function CupsPage() {
                       Joriy
                     </span>
                   )}
-                  <div
-                    className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cup.gradient} flex items-center justify-center text-xl shadow-md mb-1.5 ${
-                      !unlocked ? 'grayscale opacity-70' : ''
-                    }`}
-                  >
-                    {cup.emoji}
+                  <div className="w-12 h-12 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-center shadow-inner mb-1.5">
+                    <CupArt cup={cup} size={44} locked={!unlocked} />
                   </div>
                   <span className="text-[10px] font-black text-slate-400">
                     #{cup.number} · {cup.tierLabel}
@@ -226,11 +223,11 @@ export default function CupsPage() {
         {/* Top Road Status & Selected Cup Spotlight */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div
-              className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${selectedCup.gradient} flex flex-col items-center justify-center text-white shadow-lg shrink-0`}
-            >
-              <span className="text-2xl leading-none">{selectedCup.emoji}</span>
-              <span className="text-[9px] font-black">#{selectedCup.number}</span>
+            <div className="w-16 h-16 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center shadow-lg shrink-0 relative">
+              <CupArt cup={selectedCup} size={56} locked={xp < selectedCup.requiredXp} />
+              <span className="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[9px] font-black text-white">
+                #{selectedCup.number}
+              </span>
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +241,8 @@ export default function CupsPage() {
               <h2 className="text-lg sm:text-xl font-black text-white mt-0.5">
                 {selectedCup.name} ({selectedCup.requiredXp.toLocaleString()} XP)
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-300 mt-0.5">{selectedCup.description}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {xp >= selectedCup.requiredXp
                   ? 'Tabriklaymiz! Bu kubok marrasidan o‘tgansiz ✓'
                   : `Yo‘lda bu kubokgacha yana ${(selectedCup.requiredXp - xp).toLocaleString()} XP qoldi`}
@@ -397,12 +395,8 @@ export default function CupsPage() {
 
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${cup.gradient} flex items-center justify-center text-2xl shadow-md shrink-0 ${
-                                !unlocked ? 'grayscale opacity-70' : ''
-                              }`}
-                            >
-                              {cup.emoji}
+                            <div className="w-14 h-14 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-center shadow-md shrink-0">
+                              <CupArt cup={cup} size={50} locked={!unlocked} />
                             </div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -414,7 +408,8 @@ export default function CupsPage() {
                               <h3 className="text-sm sm:text-base font-black text-white truncate mt-0.5">
                                 {cup.name}
                               </h3>
-                              <p className="text-[11px] font-bold text-slate-400">
+                              <p className="text-[11px] text-slate-400 line-clamp-1">{cup.description}</p>
+                              <p className="text-[11px] font-bold text-amber-400/90">
                                 Manzil: {cup.requiredXp.toLocaleString()} XP
                               </p>
                             </div>

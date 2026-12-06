@@ -621,6 +621,38 @@ export type CupRarity =
   | 'legendary'
   | 'divine';
 
+export type CupMotif =
+  | 'tree'
+  | 'bamboo'
+  | 'stone'
+  | 'candle'
+  | 'leaf'
+  | 'wave'
+  | 'wind'
+  | 'chinor'
+  | 'ice'
+  | 'dome'
+  | 'atlas'
+  | 'lightning'
+  | 'shield'
+  | 'eagle'
+  | 'mountain'
+  | 'lotus'
+  | 'stars'
+  | 'crystal'
+  | 'moon'
+  | 'lion'
+  | 'flame'
+  | 'volcano'
+  | 'phoenix'
+  | 'swords'
+  | 'dragon'
+  | 'sun'
+  | 'crown-champ'
+  | 'angel'
+  | 'galaxy'
+  | 'divine-throne';
+
 export interface CupDefinition {
   number: number;
   name: string;
@@ -628,6 +660,11 @@ export interface CupDefinition {
   tierLabel: string;
   requiredXp: number;
   emoji: string;
+  motif: CupMotif;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  description: string;
   gradient: string;
   borderClass: string;
   badgeClass: string;
@@ -642,9 +679,9 @@ export const CUP_TIER_META: Record<
 > = {
   common: {
     label: 'Common',
-    emoji: '🥉',
-    gradient: 'from-slate-600 to-slate-800',
-    borderClass: 'border-slate-500/60',
+    emoji: '🌳',
+    gradient: 'from-emerald-700 to-amber-900',
+    borderClass: 'border-amber-700/60',
     badgeClass: 'bg-slate-600 text-white',
   },
   uncommon: {
@@ -698,15 +735,53 @@ export const CUP_TIER_META: Record<
   },
 };
 
-const CUP_NAMES = [
-  'Bronza Qalam', 'Ilm Boshlanishi', 'Oltin Daftar', 'Tinch Ustoz',
-  'Yashil Zirh', 'Bilim Chirog‘i', 'Chust Qalqoni', 'Tezkor Zehn',
-  'Kristal Qalam', 'Samarqand Yulduzi', 'Marg‘ilon Ipagi', 'Registon Qudrati',
-  'Zardo‘zi Kubok', 'Ipak Yo‘li', 'Minorai Kalon', 'Oltin Qanot',
-  'Binafsha Afsona', 'Ulug‘bek Rasadxonasi', 'Sher-Dor Kubogi', 'Temuriy Qilich',
-  'Yoqut Toji', 'Simurg‘ Qanoti', 'Chaqmoq Zafar', 'Olovli Sarkarda',
-  'Ajdar Nuri', 'Band 8.5 Master', 'Jahon Chempioni', 'Imperator Kubogi',
-  'Ilohiy Nur Kubogi', 'Oliy Divine 9.0 Toji',
+const CUP_BLUEPRINTS: Array<{
+  name: string;
+  emoji: string;
+  motif: CupMotif;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  description: string;
+}> = [
+  // Common (#1-#4)
+  { name: 'Daraxt Kubogi', emoji: '🌳', motif: 'tree', primaryColor: '#92400e', secondaryColor: '#78350f', accentColor: '#22c55e', description: 'Tiriklik ildizlari va yashil shoxlardan o‘yilgan yog‘och kubok.' },
+  { name: 'Bambuk Nihol Kubogi', emoji: '🎋', motif: 'bamboo', primaryColor: '#15803d', secondaryColor: '#14532d', accentColor: '#86efac', description: 'Tez o‘suvchi yashil bambuk novdalaridan yasalgan kubok.' },
+  { name: 'Tosh-Qoya Kubogi', emoji: '🪨', motif: 'stone', primaryColor: '#64748b', secondaryColor: '#334155', accentColor: '#4ade80', description: 'Mox bosgan qadimiy tog‘ toshidan o‘yilgan mustahkam kubok.' },
+  { name: 'Shamchiroq Kubogi', emoji: '🕯️', motif: 'candle', primaryColor: '#b45309', secondaryColor: '#78350f', accentColor: '#fde047', description: 'Bilim yo‘lini yorituvchi iliq alangali mis shamdon kubok.' },
+  // Uncommon (#5-#8)
+  { name: 'Zumrad Yaproq Kubogi', emoji: '🌿', motif: 'leaf', primaryColor: '#059669', secondaryColor: '#064e3b', accentColor: '#a7f3d0', description: 'Zumrad barglar chirmab olgan tabiiy o‘sish kubogi.' },
+  { name: 'Moviy Tolqin Kubogi', emoji: '🌊', motif: 'wave', primaryColor: '#0284c7', secondaryColor: '#0c4a6e', accentColor: '#7dd3fc', description: 'Dengiz to‘lqinlaridek jo‘shqin harakat kubogi.' },
+  { name: 'Kumush Shamol Kubogi', emoji: '🍃', motif: 'wind', primaryColor: '#94a3b8', secondaryColor: '#475569', accentColor: '#5eead4', description: 'Shamoldek tez fikrlovchilar uchun nafis kumush kubok.' },
+  { name: 'Samarqand Chinor Kubogi', emoji: '🍂', motif: 'chinor', primaryColor: '#d97706', secondaryColor: '#7c2d12', accentColor: '#facc15', description: 'Kuzgi chinor yaproqlari bilan bezatilgan qadimiy kubok.' },
+  // Rare (#9-#12)
+  { name: 'Kristall Muz Kubogi', emoji: '❄️', motif: 'ice', primaryColor: '#38bdf8', secondaryColor: '#0369a1', accentColor: '#e0f2fe', description: 'Muz kristallaridan sayqallangan shaffof qimmatbaho kubok.' },
+  { name: 'Feruza Gumbaz Kubogi', emoji: '🕌', motif: 'dome', primaryColor: '#06b6d4', secondaryColor: '#155e75', accentColor: '#fbbf24', description: 'Registon feruza gumbazi shaklida bezatilgan sharqona kubok.' },
+  { name: 'Marg‘ilon Atlas Kubogi', emoji: '🧣', motif: 'atlas', primaryColor: '#ec4899', secondaryColor: '#7e22ce', accentColor: '#facc15', description: 'Xon-atlas naqshlari tovlanadigan noyob ipak kubok.' },
+  { name: 'Yashin Chaqmoq Kubogi', emoji: '⚡', motif: 'lightning', primaryColor: '#2563eb', secondaryColor: '#1e3a8a', accentColor: '#fde047', description: 'Chaqmoq quvvati bilan chaqnab turuvchi tezkor kubok.' },
+  // Super Rare (#13-#16)
+  { name: 'Zardo‘zi Qalqon Kubogi', emoji: '🛡️', motif: 'shield', primaryColor: '#4f46e5', secondaryColor: '#312e81', accentColor: '#f59e0b', description: 'Buxoro zardo‘zi naqshli qalqon bilan himoyalangan kubok.' },
+  { name: 'Burgut Qanot Kubogi', emoji: '🦅', motif: 'eagle', primaryColor: '#6366f1', secondaryColor: '#1e1b4b', accentColor: '#e2e8f0', description: 'Baland parvoz qiluvchi burgut qanotli ulug‘vor kubok.' },
+  { name: 'Qorli Cho‘qqi Kubogi', emoji: '🏔️', motif: 'mountain', primaryColor: '#3b82f6', secondaryColor: '#1e293b', accentColor: '#f8fafc', description: 'Osmono‘par qorli cho‘qqilar timsolidagi qat’iyat kubogi.' },
+  { name: 'Nilufar Gavhar Kubogi', emoji: '🪷', motif: 'lotus', primaryColor: '#8b5cf6', secondaryColor: '#4c1d95', accentColor: '#f9a8d4', description: 'Ochilgan nilufar ichida nurli marvarid tutgan kubok.' },
+  // Epic (#17-#20)
+  { name: 'Ulug‘bek Yulduz Kubogi', emoji: '🔭', motif: 'stars', primaryColor: '#7c3aed', secondaryColor: '#3b0764', accentColor: '#fde047', description: 'Yulduzlar xaritasi va rasadxona nuri tushirilgan kubok.' },
+  { name: 'Ametist Sehr Kubogi', emoji: '🔮', motif: 'crystal', primaryColor: '#a855f7', secondaryColor: '#581c87', accentColor: '#e879f9', description: 'Ustida sehrli ametist shari suzib yuruvchi sirli kubok.' },
+  { name: 'Tungi Oy Kubogi', emoji: '🌙', motif: 'moon', primaryColor: '#9333ea', secondaryColor: '#1e1b4b', accentColor: '#fef08a', description: 'Hilol oy va yulduzlar bilan qurshalgan tungi kubok.' },
+  { name: 'Sher-Dor Arslon Kubogi', emoji: '🦁', motif: 'lion', primaryColor: '#c026d3', secondaryColor: '#701a75', accentColor: '#fbbf24', description: 'Sher-Dor arsloni haybati tushirilgan jasorat kubogi.' },
+  // Mythic (#21-#24)
+  { name: 'Yoqut Olov Kubogi', emoji: '🔥', motif: 'flame', primaryColor: '#e11d48', secondaryColor: '#881337', accentColor: '#fb923c', description: 'So‘nmas alanga bilan yonib turuvchi yoqut kubok.' },
+  { name: 'Vulqon Magma Kubogi', emoji: '🌋', motif: 'volcano', primaryColor: '#dc2626', secondaryColor: '#1c1917', accentColor: '#facc15', description: 'Qora bazalt yoriqlaridan issiq magma oquvchi qudratli kubok.' },
+  { name: 'Feniks Qanoti Kubogi', emoji: '🐦‍🔥', motif: 'phoenix', primaryColor: '#f43f5e', secondaryColor: '#9f1239', accentColor: '#fde047', description: 'Olovli Feniks qushining yorqin patlaridan yaratilgan kubok.' },
+  { name: 'Temuriy Shamshir Kubogi', emoji: '⚔️', motif: 'swords', primaryColor: '#be123c', secondaryColor: '#4c0519', accentColor: '#fcd34d', description: 'Ikki keskir shamshir bilan bezatilgan sarkarda kubogi.' },
+  // Legendary (#25-#27)
+  { name: 'Oltin Ajdar Kubogi', emoji: '🐉', motif: 'dragon', primaryColor: '#f59e0b', secondaryColor: '#78350f', accentColor: '#fef08a', description: 'Oltin ajdar o‘rab olgan afsonaviy imperator kubogi.' },
+  { name: 'Quyosh Imperiyasi Kubogi', emoji: '☀️', motif: 'sun', primaryColor: '#eab308', secondaryColor: '#b45309', accentColor: '#ffffff', description: 'Quyosh nurlari sochib turuvchi yorqin zafar kubogi.' },
+  { name: 'Jahon Chempioni Toji', emoji: '🏆', motif: 'crown-champ', primaryColor: '#fbbf24', secondaryColor: '#92400e', accentColor: '#38bdf8', description: 'Dafna yaproqlari va oltin toj bilan bezalgan chempion kubogi.' },
+  // Divine (#28-#30)
+  { name: 'Samoviy Farishta Kubogi', emoji: '🪽', motif: 'angel', primaryColor: '#38bdf8', secondaryColor: '#f59e0b', accentColor: '#ffffff', description: 'Nurli farishta qanotlari va samoviy xalqa tutgan kubok.' },
+  { name: 'Koinot Galaktika Kubogi', emoji: '🌌', motif: 'galaxy', primaryColor: '#22d3ee', secondaryColor: '#6d28d9', accentColor: '#fef08a', description: 'Ichida sayyoralar va yulduz tumanligi aylanuvchi koinot kubogi.' },
+  { name: 'Oliy Divine 9.0 Arshi', emoji: '👑', motif: 'divine-throne', primaryColor: '#fde047', secondaryColor: '#06b6d4', accentColor: '#f472b6', description: 'IELTS & CEFR cho‘qqisining eng oliy ilohiy arsh kubogi.' },
 ];
 
 export const CUP_CATALOG: CupDefinition[] = Array.from({ length: TOTAL_CUPS }, (_, i) => {
@@ -724,17 +799,23 @@ export const CUP_CATALOG: CupDefinition[] = Array.from({ length: TOTAL_CUPS }, (
       ? 'epic'
       : num <= 24
       ? 'mythic'
-      : num <= 28
+      : num <= 27
       ? 'legendary'
       : 'divine';
   const meta = CUP_TIER_META[rarity];
+  const bp = CUP_BLUEPRINTS[i];
   return {
     number: num,
-    name: CUP_NAMES[i] || `Kubok #${num}`,
+    name: bp.name,
     rarity,
     tierLabel: meta.label,
     requiredXp: num * XP_PER_CUP,
-    emoji: meta.emoji,
+    emoji: bp.emoji,
+    motif: bp.motif,
+    primaryColor: bp.primaryColor,
+    secondaryColor: bp.secondaryColor,
+    accentColor: bp.accentColor,
+    description: bp.description,
     gradient: meta.gradient,
     borderClass: meta.borderClass,
     badgeClass: meta.badgeClass,

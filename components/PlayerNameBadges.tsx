@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import CupArt from './CupArt';
 import {
   ALL_BADGE_ICONS,
   CUP_TIER_META,
@@ -44,10 +45,8 @@ export default function PlayerNameBadges({
         compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
       } ${cup.badgeClass}`}
     >
-      <span>{cup.emoji}</span>
-      <span>
-        {cup.tierLabel} #{cup.number}
-      </span>
+      <CupArt cup={cup} size={compact ? 15 : 18} locked={!cup.unlocked} />
+      <span>{cup.name}</span>
     </span>
   );
 
