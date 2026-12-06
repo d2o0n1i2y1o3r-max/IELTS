@@ -969,6 +969,7 @@ export interface BadgeIconItem {
   emoji: string;
   rarity: CupRarity;
   description: string;
+  xpCost: number;
 }
 
 export interface QuestDefinition {
@@ -979,6 +980,7 @@ export interface QuestDefinition {
   target: number;
   rewardXp: number;
   rewardBadge: BadgeIconItem;
+  bonusIconCount?: number;
 }
 
 export interface QuestPlayerState {
@@ -991,6 +993,17 @@ export interface QuestPlayerState {
 
 const QUEST_STATE_KEY = 'ielts_quests_badges_state';
 
+export const BADGE_XP_COST_BY_RARITY: Record<CupRarity, number> = {
+  common: 25,
+  uncommon: 50,
+  rare: 100,
+  'super-rare': 200,
+  epic: 400,
+  mythic: 750,
+  legendary: 1500,
+  divine: 3000,
+};
+
 export const QUEST_CATALOG: QuestDefinition[] = [
   {
     id: 'q-first-lesson',
@@ -999,7 +1012,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'lessons',
     target: 1,
     rewardXp: 30,
-    rewardBadge: { id: 'badge-target', name: 'Nishonchi', emoji: '🎯', rarity: 'common', description: 'Birinchi darsni tugatgan o‘quvchi.' },
+    bonusIconCount: 5,
+    rewardBadge: { id: 'badge-target', name: 'Nishonchi', emoji: '🎯', rarity: 'common', xpCost: 25, description: 'Birinchi darsni tugatgan o‘quvchi.' },
   },
   {
     id: 'q-xp-50',
@@ -1008,7 +1022,18 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'xp',
     target: 50,
     rewardXp: 25,
-    rewardBadge: { id: 'badge-spark', name: 'Chaqmoq', emoji: '⚡', rarity: 'common', description: '50 XP marrasini zabt etgan.' },
+    bonusIconCount: 5,
+    rewardBadge: { id: 'badge-spark', name: 'Chaqmoq', emoji: '⚡', rarity: 'common', xpCost: 25, description: '50 XP marrasini zabt etgan.' },
+  },
+  {
+    id: 'q-lessons-3',
+    title: 'Izchil O‘quvchi',
+    description: '3 ta darsni tugating.',
+    metric: 'lessons',
+    target: 3,
+    rewardXp: 45,
+    bonusIconCount: 6,
+    rewardBadge: { id: 'badge-notebook', name: 'Oltin Qayd', emoji: '📓', rarity: 'uncommon', xpCost: 50, description: '3 ta darsni yakunlagan.' },
   },
   {
     id: 'q-dress-uzbek',
@@ -1017,7 +1042,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'outfits',
     target: 1,
     rewardXp: 40,
-    rewardBadge: { id: 'badge-silk', name: 'Ipak Ustasi', emoji: '🧵', rarity: 'uncommon', description: 'O‘zbek milliy kiyimini qo‘lga kiritgan.' },
+    bonusIconCount: 6,
+    rewardBadge: { id: 'badge-silk', name: 'Ipak Ustasi', emoji: '🧵', rarity: 'uncommon', xpCost: 50, description: 'O‘zbek milliy kiyimini qo‘lga kiritgan.' },
   },
   {
     id: 'q-open-chest',
@@ -1026,7 +1052,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'chests',
     target: 1,
     rewardXp: 50,
-    rewardBadge: { id: 'badge-gem', name: 'Gavhar', emoji: '💎', rarity: 'rare', description: 'Sirli sandiq ochgan o‘quvchi.' },
+    bonusIconCount: 7,
+    rewardBadge: { id: 'badge-gem', name: 'Gavhar', emoji: '💎', rarity: 'rare', xpCost: 100, description: 'Sirli sandiq ochgan o‘quvchi.' },
   },
   {
     id: 'q-add-friend',
@@ -1035,7 +1062,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'friends',
     target: 1,
     rewardXp: 50,
-    rewardBadge: { id: 'badge-friend', name: 'Hamroh', emoji: '🤝', rarity: 'rare', description: 'Jamoa bilan o‘rganuvchi.' },
+    bonusIconCount: 7,
+    rewardBadge: { id: 'badge-friend', name: 'Hamroh', emoji: '🤝', rarity: 'rare', xpCost: 100, description: 'Jamoa bilan o‘rganuvchi.' },
   },
   {
     id: 'q-battle-1',
@@ -1044,7 +1072,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'battles',
     target: 1,
     rewardXp: 75,
-    rewardBadge: { id: 'badge-sword', name: 'Jangchi', emoji: '⚔️', rarity: 'super-rare', description: '20 ta testlik Battle ishtirokchisi.' },
+    bonusIconCount: 8,
+    rewardBadge: { id: 'badge-sword', name: 'Jangchi', emoji: '⚔️', rarity: 'super-rare', xpCost: 200, description: '20 ta testlik Battle ishtirokchisi.' },
   },
   {
     id: 'q-xp-500',
@@ -1053,7 +1082,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'xp',
     target: 500,
     rewardXp: 80,
-    rewardBadge: { id: 'badge-fire', name: 'Alanga', emoji: '🔥', rarity: 'super-rare', description: '500 XP dan oshgan faol o‘quvchi.' },
+    bonusIconCount: 8,
+    rewardBadge: { id: 'badge-fire', name: 'Alanga', emoji: '🔥', rarity: 'super-rare', xpCost: 200, description: '500 XP dan oshgan faol o‘quvchi.' },
   },
   {
     id: 'q-lessons-5',
@@ -1062,7 +1092,18 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'lessons',
     target: 5,
     rewardXp: 100,
-    rewardBadge: { id: 'badge-owl', name: 'Alloma', emoji: '🦉', rarity: 'epic', description: '5 ta darsni tugatgan bilimdon.' },
+    bonusIconCount: 10,
+    rewardBadge: { id: 'badge-owl', name: 'Alloma', emoji: '🦉', rarity: 'epic', xpCost: 400, description: '5 ta darsni tugatgan bilimdon.' },
+  },
+  {
+    id: 'q-outfits-10',
+    title: 'Saroy Garderobi',
+    description: '10 ta milliy kiyim yoki skin oching.',
+    metric: 'outfits',
+    target: 10,
+    rewardXp: 120,
+    bonusIconCount: 10,
+    rewardBadge: { id: 'badge-tailor', name: 'Zardo‘z', emoji: '👘', rarity: 'epic', xpCost: 400, description: '10 ta libos yig‘gan uslub ustasi.' },
   },
   {
     id: 'q-xp-1500',
@@ -1071,7 +1112,8 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'xp',
     target: 1500,
     rewardXp: 120,
-    rewardBadge: { id: 'badge-eagle', name: 'Lochin', emoji: '🦅', rarity: 'epic', description: 'Tez sur’atda yuksalayotgan o‘quvchi.' },
+    bonusIconCount: 10,
+    rewardBadge: { id: 'badge-eagle', name: 'Lochin', emoji: '🦅', rarity: 'epic', xpCost: 400, description: 'Tez sur’atda yuksalayotgan o‘quvchi.' },
   },
   {
     id: 'q-first-cup',
@@ -1080,7 +1122,28 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     metric: 'cups',
     target: 1,
     rewardXp: 150,
-    rewardBadge: { id: 'badge-trophy', name: 'G‘olib', emoji: '🏆', rarity: 'mythic', description: 'Ilk Kubokni qo‘lga kiritgan.' },
+    bonusIconCount: 12,
+    rewardBadge: { id: 'badge-trophy', name: 'G‘olib', emoji: '🏆', rarity: 'mythic', xpCost: 750, description: 'Ilk Kubokni qo‘lga kiritgan.' },
+  },
+  {
+    id: 'q-lessons-20',
+    title: 'Bilim Qo‘rg‘oni',
+    description: '20 ta darsni muvaffaqiyatli yakunlang.',
+    metric: 'lessons',
+    target: 20,
+    rewardXp: 200,
+    bonusIconCount: 12,
+    rewardBadge: { id: 'badge-castle', name: 'Qal’a', emoji: '🏰', rarity: 'mythic', xpCost: 750, description: '20 ta dars bosqichidan o‘tgan.' },
+  },
+  {
+    id: 'q-battles-5',
+    title: 'Arena Sarkardasi',
+    description: 'Do‘stlar bilan 5 ta Battle o‘tkazing.',
+    metric: 'battles',
+    target: 5,
+    rewardXp: 220,
+    bonusIconCount: 12,
+    rewardBadge: { id: 'badge-shield-gold', name: 'Sarkarda', emoji: '🛡️', rarity: 'mythic', xpCost: 750, description: '5 ta Battle jangida qatnashgan.' },
   },
   {
     id: 'q-xp-6000',
@@ -1088,21 +1151,154 @@ export const QUEST_CATALOG: QuestDefinition[] = [
     description: '6 000 XP to‘plang.',
     metric: 'xp',
     target: 6000,
-    rewardXp: 200,
-    rewardBadge: { id: 'badge-dragon', name: 'Afsona', emoji: '🐉', rarity: 'legendary', description: '6 000 XP dan oshgan afsona.' },
+    rewardXp: 250,
+    bonusIconCount: 15,
+    rewardBadge: { id: 'badge-dragon', name: 'Afsona', emoji: '🐉', rarity: 'legendary', xpCost: 1500, description: '6 000 XP dan oshgan afsona.' },
+  },
+  {
+    id: 'q-cups-5',
+    title: 'Besh Kubok Sohibi',
+    description: '5 ta Kubokni qo‘lga kiriting.',
+    metric: 'cups',
+    target: 5,
+    rewardXp: 300,
+    bonusIconCount: 15,
+    rewardBadge: { id: 'badge-crown-leg', name: 'Sulton Toji', emoji: '🔱', rarity: 'legendary', xpCost: 1500, description: '5 ta kubokni zabt etgan.' },
   },
   {
     id: 'q-master-8',
     title: 'Ilohiy Yo‘lboshchi',
-    description: 'Kamida 6 ta zadaniyani bajaring.',
+    description: 'Kamida 8 ta zadaniyani bajaring.',
     metric: 'quests',
-    target: 6,
-    rewardXp: 250,
-    rewardBadge: { id: 'badge-divine', name: 'Ilohiy Nur', emoji: '🌟', rarity: 'divine', description: 'Zadaniyalarning mutlaq ustasi (Divine).' },
+    target: 8,
+    rewardXp: 350,
+    bonusIconCount: 20,
+    rewardBadge: { id: 'badge-divine', name: 'Ilohiy Nur', emoji: '🌟', rarity: 'divine', xpCost: 3000, description: 'Zadaniyalarning mutlaq ustasi (Divine).' },
+  },
+  {
+    id: 'q-xp-30000',
+    title: 'Oliy Divine Imperator',
+    description: '30 000 XP (10 ta Kubok) marrasiga yeting.',
+    metric: 'xp',
+    target: 30000,
+    rewardXp: 500,
+    bonusIconCount: 25,
+    rewardBadge: { id: 'badge-divine-phoenix', name: 'Ilohiy Simurg‘', emoji: '👑', rarity: 'divine', xpCost: 3000, description: 'Eng oliy IELTS va CEFR cho‘qqisi.' },
   },
 ];
 
-export const ALL_BADGE_ICONS: BadgeIconItem[] = QUEST_CATALOG.map((q) => q.rewardBadge);
+const BADGE_TIER_BLUEPRINTS: Record<
+  CupRarity,
+  { emojis: string[]; adjectives: string[]; nouns: string[]; descPrefix: string }
+> = {
+  common: {
+    emojis: ['📝', '📓', '✏️', '📏', '📎', '🎒', '🌱', '📘', '🥉', '🔔', '🕯️', '🧭', '📌', '🪙', '🍀', '🌾', '📜', '🪨'],
+    adjectives: ['Oddiy', 'Tinch', 'Yangi', 'Sodda', 'Toza', 'Samimiy', 'Sabrli', 'Mehnatkash', 'Quvnoq', 'Muntazam', 'Zehnli', 'Umidli', 'Ilk'],
+    nouns: ['Qalam', 'Daftar', 'Sahifa', 'Nishon', 'Nihol', 'Chiroq', 'Tanga', 'Harf', 'So‘z', 'Qadam'],
+    descPrefix: 'Common darajadagi boshlang‘ich kolleksiya ikonkasi.',
+  },
+  uncommon: {
+    emojis: ['🌿', '🎋', '🧪', '🔭', '⚙️', '🧵', '🪁', '📯', '🪵', '🪴', '📗', '🧶', '🛡️', '🪄', '🐚', '🪶', '🦋', '🌾'],
+    adjectives: ['Yashil', 'Tezkor', 'Chaqqon', 'Fasohatli', 'Nozik', 'Mohir', 'Serharakat', 'Tirishqoq', 'Mustahkam', 'Uyg‘oq', 'O‘tkir', 'Ravon', 'Qat’iy'],
+    nouns: ['Yaproq', 'Ipak', 'Nayza', 'Shabnam', 'Kamon', 'Durbin', 'Kalit', 'Qo‘ng‘iroq', 'Soya', 'Ruh'],
+    descPrefix: 'Uncommon darajadagi kamyob bilim ikonkasi.',
+  },
+  rare: {
+    emojis: ['💎', '💠', '🔷', '🌊', '❄️', '🪩', '🏔️', '🐋', '🦋', '🕊️', '💙', '🧿', '💍', '🫧', '🧊', '⛵', '🦢', '🌀'],
+    adjectives: ['Moviy', 'Kristall', 'Tiniq', 'Sokin', 'Chuqur', 'Samarqand', 'Marg‘ilon', 'Buxoro', 'Zarafshon', 'Nilufar', 'Dengiz', 'Yaxlit', 'Nurli'],
+    nouns: ['Gavhar', 'Feruza', 'Tolqin', 'Qor', 'Kumush', 'Ko‘zmunchoq', 'Marvarid', 'Kema', 'Oqqush', 'Gumbaz'],
+    descPrefix: 'Rare darajadagi qimmatbaho o‘yinchi nishoni.',
+  },
+  'super-rare': {
+    emojis: ['⚔️', '🗡️', '🛡️', '☄️', '⚡', '🌪️', '🦁', '🐺', '🦅', '🔥', '🏹', '🎯', '🚀', '🧿', '🎆', '💠', '🐎', '🌋'],
+    adjectives: ['Jasur', 'Po‘lat', 'Chaqmoq', 'Dovul', 'Temir', 'Shiddatli', 'G‘olib', 'Qudratli', 'Mag‘rur', 'Hujumkor', 'Alp', 'Boz', 'Yengilmas'],
+    nouns: ['Qilich', 'Qalqon', 'Tulpor', 'Lochin', 'Arslon', 'Bo‘ron', 'Nayza', 'O‘q', 'Zafar', 'Yelkan'],
+    descPrefix: 'Super Rare darajadagi jangovar va tezkor ikonka.',
+  },
+  epic: {
+    emojis: ['🔮', '🦄', '🦉', '🌙', '⭐', '🌌', '🎭', '🏺', '⛩️', '🍇', '🪻', '🛸', '🎇', '🃏', '♟️', '⚜️', '🕊️', '🧿'],
+    adjectives: ['Sehrli', 'Binafsha', 'Sirli', 'Tungi', 'Donishmand', 'Ulug‘bek', 'Registon', 'Afsona', 'Xorazm', 'Shahrisabz', 'Minorai', 'Tilsimli', 'Rasad'],
+    nouns: ['Boyo‘g‘li', 'Shar', 'Oy', 'Minor', 'Qasr', 'Shohmot', 'Tilsim', 'Fano', 'Rasadxona', 'Nilufar'],
+    descPrefix: 'Epic darajadagi donishmand va sehrli ikonka.',
+  },
+  mythic: {
+    emojis: ['🔥', '❤️‍🔥', '🐉', '🦚', '🌺', '⚡', '🌋', '🏮', '👹', '🦊', '🐯', '🔱', '🌹', '🍷', '🗡️', '☄️', '☀️', '🐦‍🔥'],
+    adjectives: ['Olovli', 'Yoqut', 'Simurg‘', 'Temuriy', 'Qirmizi', 'Alangali', 'Ajdaho', 'Shohona', 'Sarkarda', 'Fath', 'Qahramon', 'Barq', 'Qizg‘in'],
+    nouns: ['Cho‘g‘', 'Simurg‘', 'Yoqut', 'Bayroq', 'Shamshir', 'Xanjar', 'Toj', 'Qanot', 'Shula', 'Haybat'],
+    descPrefix: 'Mythic darajadagi olovli ustalar belgisi.',
+  },
+  legendary: {
+    emojis: ['🏆', '🥇', '🎖️', '👑', '🌞', '🦁', '🦅', '⚡', '🔱', '⚱️', '💰', '🗝️', '🌞', '🌠', '🪙', '⚜️', '🗿', '🏯'],
+    adjectives: ['Oltin', 'Zardo‘zi', 'Imperator', 'Sulton', 'Afsonaviy', 'Shonli', 'Buyuk', 'Muazzam', 'Zafarli', 'Jahon', 'Tilla', 'Shahanshoh', 'Oliyjanob'],
+    nouns: ['Kubok', 'Toj', 'Saltanat', 'Taxt', 'Tamg‘a', 'Qanot', 'Shon', 'Zafar', 'Hazina', 'Quyosh'],
+    descPrefix: 'Legendary darajadagi oliy chempionlar nishoni.',
+  },
+  divine: {
+    emojis: ['👑', '🌟', '✨', '☀️', '🕊️', '🔱', '🌠', '💫', '🌌', '💎', '🦚', '🦄', '☄️', '🏆', '🎆', '🪷', '🌞', '🪽'],
+    adjectives: ['Ilohiy', 'Arshiy', 'Samoviy', 'Mutlaq', 'Abadiy', 'Nurlangan', 'Muqaddas', 'Cheksiz', 'Oliy', 'Yagona', 'Ziyo', 'Samo', 'Koinot'],
+    nouns: ['Nur', 'Arsh', 'Qanot', 'Toj', 'Yulduz', 'Koinot', 'Ziyo', 'Farishta', 'Simurg‘', 'Cho‘qqi'],
+    descPrefix: 'Eng oliy Divine darajadagi noyob ikonka.',
+  },
+};
+
+export const ALL_BADGE_ICONS: BadgeIconItem[] = (() => {
+  const result: BadgeIconItem[] = [];
+  const usedIds = new Set<string>();
+
+  for (const q of QUEST_CATALOG) {
+    if (!usedIds.has(q.rewardBadge.id)) {
+      usedIds.add(q.rewardBadge.id);
+      result.push(q.rewardBadge);
+    }
+  }
+
+  const rarities: CupRarity[] = [
+    'common',
+    'uncommon',
+    'rare',
+    'super-rare',
+    'epic',
+    'mythic',
+    'legendary',
+    'divine',
+  ];
+
+  // Generate 130 unique icons per rarity tier (13 adjectives * 10 nouns * 8 tiers = 1,040 generated + quest badges = 1,058 total!)
+  for (const rarity of rarities) {
+    const bp = BADGE_TIER_BLUEPRINTS[rarity];
+    const xpCost = BADGE_XP_COST_BY_RARITY[rarity];
+    let idx = 0;
+    for (let a = 0; a < bp.adjectives.length; a++) {
+      for (let n = 0; n < bp.nouns.length; n++) {
+        idx++;
+        const id = `badge-${rarity}-${idx}`;
+        if (usedIds.has(id)) continue;
+        usedIds.add(id);
+        const emoji = bp.emojis[(a * 7 + n * 3) % bp.emojis.length];
+        result.push({
+          id,
+          name: `${bp.adjectives[a]} ${bp.nouns[n]}`,
+          emoji,
+          rarity,
+          xpCost,
+          description: `${bp.descPrefix} (#${idx})`,
+        });
+      }
+    }
+  }
+
+  return result;
+})();
+
+export function unlockBadgeIdsInState(badgeIds: string[]): QuestPlayerState {
+  const s = getQuestPlayerState();
+  const next = new Set(s.unlockedBadgeIds);
+  for (const id of badgeIds) {
+    if (id) next.add(id);
+  }
+  s.unlockedBadgeIds = Array.from(next);
+  return saveQuestPlayerState(s);
+}
 
 export function getQuestPlayerState(): QuestPlayerState {
   if (typeof window === 'undefined') {

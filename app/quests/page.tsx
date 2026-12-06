@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Award, CheckCircle2, Gift, Sparkles, ArrowRight, Zap, Medal } from 'lucide-react';
 import {
+  ALL_BADGE_ICONS,
   CUP_TIER_META,
   QUEST_CATALOG,
   QuestDefinition,
@@ -63,12 +64,25 @@ export default function QuestsPage() {
     const curVal = metrics[quest.metric] || 0;
     if (curVal < quest.target) return;
 
+    const unlockedSet = new Set(current.unlockedBadgeIds);
+    unlockedSet.add(quest.rewardBadge.id);
+
+    const bonusTarget = quest.bonusIconCount || 5;
+    const sameTierLocked = ALL_BADGE_ICONS.filter(
+      (b) => b.rarity === quest.rewardBadge.rarity && !unlockedSet.has(b.id)
+    );
+    const otherLocked = ALL_BADGE_ICONS.filter(
+      (b) => b.rarity !== quest.rewardBadge.rarity && !unlockedSet.has(b.id)
+    );
+    const pool = [...sameTierLocked, ...otherLocked];
+    for (let i = 0; i < Math.min(bonusTarget, pool.length); i++) {
+      unlockedSet.add(pool[i].id);
+    }
+
     const nextState: QuestPlayerState = {
       ...current,
       claimedQuestIds: [...current.claimedQuestIds, quest.id],
-      unlockedBadgeIds: current.unlockedBadgeIds.includes(quest.rewardBadge.id)
-        ? current.unlockedBadgeIds
-        : [...current.unlockedBadgeIds, quest.rewardBadge.id],
+      unlockedBadgeIds: Array.from(unlockedSet),
       equippedBadgeId: current.equippedBadgeId || quest.rewardBadge.id,
     };
     saveQuestPlayerState(nextState);
@@ -166,7 +180,7 @@ export default function QuestsPage() {
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <div className="text-xs font-bold text-slate-500 uppercase">Ochilgan Ikonkalar</div>
           <div className="text-2xl font-black text-violet-500 mt-1">
-            {questState.unlockedBadgeIds.length} / {QUEST_CATALOG.length}
+            {questState.unlockedBadgeIds.length} / {ALL_BADGE_ICONS.length.toLocaleString()}
           </div>
         </div>
       </div>
@@ -219,6 +233,7 @@ export default function QuestsPage() {
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                   <span className="text-slate-500 dark:text-slate-400">
                     Mukofot: <strong className="text-slate-800 dark:text-slate-200">{quest.rewardBadge.name}</strong>
+                    {quest.bonusIconCount ? ` + ${quest.bonusIconCount} ta ikonka` : ''}
                   </span>
                   <span className="text-slate-700 dark:text-slate-200">
                     {curVal.toLocaleString()} / {quest.target.toLocaleString()}
