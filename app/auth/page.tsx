@@ -19,7 +19,20 @@ import {
   Target,
   Calendar,
   LogOut,
+  Shirt,
+  Crown,
 } from 'lucide-react';
+import UzbekAvatar from '@/components/UzbekAvatar';
+import AvatarWardrobeModal from '@/components/AvatarWardrobeModal';
+import Logo from '@/components/Logo';
+import {
+  getEnergyState,
+  getCupsProgress,
+  getWardrobeState,
+  AvatarLoadout,
+} from '@/lib/gamification';
+import { readLocalProgressSafe } from '@/lib/learn-xp';
+import { upgradePlan } from '@/lib/userAuth';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type Level = 'beginner' | 'elementary' | 'intermediate' | 'upper' | 'advanced';
@@ -156,6 +169,32 @@ export default function AuthPage() {
 
   const [existingProfile, setExistingProfile] = useState<Record<string, unknown> | null>(null);
   const [editMode, setEditMode] = useState<boolean>(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
+  const [liveXp, setLiveXp] = useState(0);
+  const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
+    energy: 20,
+    isUnlimited: false,
+    daysLeft: 0,
+  });
+
+  useEffect(() => {
+    const syncWidgets = () => {
+      const p = loadProfile();
+      setAvatarLoadout(getWardrobeState().loadout);
+      setLiveXp(Math.max(Number(p?.xp || 0), readLocalProgressSafe().xp || 0));
+      setEnergyInfo(getEnergyState(p?.plan as string));
+    };
+    syncWidgets();
+    window.addEventListener('ielts_wardrobe_changed', syncWidgets);
+    window.addEventListener('ielts_energy_changed', syncWidgets);
+    window.addEventListener('ielts_auth_changed', syncWidgets);
+    return () => {
+      window.removeEventListener('ielts_wardrobe_changed', syncWidgets);
+      window.removeEventListener('ielts_energy_changed', syncWidgets);
+      window.removeEventListener('ielts_auth_changed', syncWidgets);
+    };
+  }, []);
 
   useEffect(() => {
     const isRegisterMode =
@@ -340,19 +379,43 @@ export default function AuthPage() {
   if (existingProfile && step === 0) {
     const lvl = LEVELS.find((l) => l.value === existingProfile.overallLevel);
     const displayName = (existingProfile.nickname as string) || (existingProfile.name as string) || 'Foydalanuvchi';
+    const shownXp = Math.max(liveXp, (existingProfile.xp as number) || 0);
+    const cupsInfo = getCupsProgress(shownXp);
+
+    const handleActivatePlan = (plan: 'pro' | 'pro_yearly' | 'plus') => {
+      const updated = upgradePlan(plan);
+      if (updated) {
+        setExistingProfile(updated as unknown as Record<string, unknown>);
+        setEnergyInfo(getEnergyState(plan));
+      }
+    };
 
     return (
       <div className="max-w-2xl mx-auto space-y-6 py-4">
+        <AvatarWardrobeModal
+          isOpen={wardrobeOpen}
+          onClose={() => setWardrobeOpen(false)}
+          userName={displayName}
+        />
+
         {/* Profile Card */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-brand-500/10 dark:bg-brand-500/20 flex items-center justify-center text-2xl font-black text-brand-600 dark:text-brand-400">
-                {displayName[0]?.toUpperCase() || 'U'}
+            <button
+              type="button"
+              onClick={() => setWardrobeOpen(true)}
+              className="flex items-center gap-4 text-left group cursor-pointer"
+              title="Kiyimlarni o'zgartirish va do'konni ochish"
+            >
+              <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand-500/40 group-hover:border-brand-500 shadow-md transition shrink-0">
+                <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
               </div>
               <div>
-                <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                  {displayName}
+                <h2 className="text-xl font-black text-slate-900 dark:text-white group-hover:text-brand-500 transition flex items-center gap-2">
+                  <span>{displayName}</span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-500 inline-flex items-center gap-1">
+                    <Shirt className="w-3 h-3" /> Kiyintirish
+                  </span>
                 </h2>
                 {lvl && (
                   <span
@@ -362,7 +425,7 @@ export default function AuthPage() {
                   </span>
                 )}
               </div>
-            </div>
+            </button>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -392,14 +455,23 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-3">
+          {/* Stats Row: Jami XP, Energiya, Kuboklar, Seriya, Maqsad */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'XP', value: (existingProfile.xp as number) || 0, icon: <Zap className="w-4 h-4" /> },
-              { label: 'Seriya', value: (existingProfile.streak as number) || 1, icon: '🔥' },
+              { label: 'Jami XP', value: shownXp, icon: <Trophy className="w-4 h-4" /> },
               {
-                label: 'Maqsad',
-                value: `${existingProfile.weeklyGoalMinutes || 30} daq`,
+                label: 'Energiya',
+                value: energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft} kun)` : `${energyInfo.energy}`,
+                icon: <Zap className="w-4 h-4" />,
+              },
+              {
+                label: 'Kuboklar',
+                value: `${cupsInfo.wonCount} / ${cupsInfo.totalCups}`,
+                icon: '🏆',
+              },
+              {
+                label: 'Seriya / Maqsad',
+                value: `${(existingProfile.streak as number) || 1} 🔥 · ${existingProfile.weeklyGoalMinutes || 30}d`,
                 icon: <Star className="w-4 h-4" />,
               },
             ].map((stat) => (
@@ -414,10 +486,60 @@ export default function AuthPage() {
                     stat.icon
                   )}
                 </div>
-                <div className="text-lg font-black text-slate-900 dark:text-white">{stat.value}</div>
+                <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{stat.value}</div>
                 <div className="text-[11px] text-slate-500">{stat.label}</div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Unlimited Energy Plans */}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Crown className="w-4 h-4 text-amber-500" /> Cheksiz Energiya Obunalari
+            </h3>
+            <span className="text-[11px] font-bold text-emerald-500">
+              {energyInfo.isUnlimited ? `Faol: ${energyInfo.daysLeft} kun qoldi` : 'Kuniga +10 ⚡ bepul'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleActivatePlan('pro')}
+              className={`p-3 rounded-2xl border text-left transition ${
+                existingProfile.plan === 'pro'
+                  ? 'border-blue-500 bg-blue-500/10'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
+              }`}
+            >
+              <div className="text-xs font-black text-blue-500">PRO Oylik</div>
+              <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">1 hafta cheksiz ⚡</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleActivatePlan('plus')}
+              className={`p-3 rounded-2xl border text-left transition ${
+                existingProfile.plan === 'plus'
+                  ? 'border-purple-500 bg-purple-500/10'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-purple-400'
+              }`}
+            >
+              <div className="text-xs font-black text-purple-500">PLUS Tarifi</div>
+              <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Yarim oy (15 kun) ∞</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleActivatePlan('pro_yearly')}
+              className={`p-3 rounded-2xl border text-left transition ${
+                existingProfile.plan === 'pro_yearly'
+                  ? 'border-amber-500 bg-amber-500/10'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-amber-400'
+              }`}
+            >
+              <div className="text-xs font-black text-amber-500">PRO Yillik</div>
+              <div className="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">1 oy cheksiz ⚡</div>
+            </button>
           </div>
         </div>
 
@@ -524,7 +646,33 @@ export default function AuthPage() {
 
   // ── Render: 10 Questions Steps (Step 1 to 10) ─────────────────────────────
   return (
-    <div className="max-w-xl mx-auto py-4 space-y-6">
+    <div className="min-h-screen flex flex-col">
+      {!existingProfile && (
+        <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => router.push('/')}
+              className="flex items-center gap-2.5"
+            >
+              <Logo size={32} />
+              <span className="text-lg font-black text-slate-900 dark:text-white">IELTSPrep</span>
+            </button>
+            <nav className="flex items-center gap-5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <button type="button" onClick={() => router.push('/#section-games')} className="hover:text-orange-500">
+                O&apos;yinlar
+              </button>
+              <button type="button" onClick={() => router.push('/#section-tools')} className="hover:text-orange-500">
+                Vositalar
+              </button>
+              <button type="button" onClick={() => router.push('/#section-guide')} className="hover:text-orange-500">
+                Qo&apos;llanma
+              </button>
+            </nav>
+          </div>
+        </header>
+      )}
+      <div className="max-w-xl w-full mx-auto py-8 px-4 space-y-6">
       {/* Progress Bar */}
       <div className="space-y-2">
         <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
@@ -996,6 +1144,7 @@ export default function AuthPage() {
             </>
           )}
         </button>
+      </div>
       </div>
     </div>
   );

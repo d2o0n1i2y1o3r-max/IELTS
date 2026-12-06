@@ -23,6 +23,7 @@ import TopicTheoryModal from '@/components/TopicTheoryModal';
 import GameModeModal from '@/components/GameModeModal';
 import CreatureMascot from '@/components/CreatureMascot';
 import { mergeAndSaveProgress, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
+import { getEnergyState, getCupsProgress, TOTAL_CUPS, XP_PER_CUP } from '@/lib/gamification';
 import { GameMode } from '@/lib/types';
 
 type LevelKey = 'beginner' | 'elementary' | 'intermediate' | 'upper' | 'advanced';
@@ -59,7 +60,7 @@ const LEVEL_TABS: LevelTab[] = [
     color: 'text-blue-500',
     bgColor: 'bg-blue-500/10 dark:bg-blue-500/20',
     borderColor: 'border-blue-500',
-    requiredXp: 1000,
+    requiredXp: 3000,
   },
   {
     id: 'intermediate',
@@ -69,7 +70,7 @@ const LEVEL_TABS: LevelTab[] = [
     color: 'text-purple-500',
     bgColor: 'bg-purple-500/10 dark:bg-purple-500/20',
     borderColor: 'border-purple-500',
-    requiredXp: 2000,
+    requiredXp: 8000,
   },
   {
     id: 'upper',
@@ -79,7 +80,7 @@ const LEVEL_TABS: LevelTab[] = [
     color: 'text-amber-500',
     bgColor: 'bg-amber-500/10 dark:bg-amber-500/20',
     borderColor: 'border-amber-500',
-    requiredXp: 3000,
+    requiredXp: 23000,
   },
   {
     id: 'advanced',
@@ -89,7 +90,7 @@ const LEVEL_TABS: LevelTab[] = [
     color: 'text-rose-500',
     bgColor: 'bg-rose-500/10 dark:bg-rose-500/20',
     borderColor: 'border-rose-500',
-    requiredXp: 4000,
+    requiredXp: 68000,
   },
 ];
 
@@ -113,6 +114,20 @@ export default function LearnPage() {
   const [pendingLessonId, setPendingLessonId] = useState<string | null>(null);
   const [lockToast, setLockToast] = useState<string | null>(null);
   const [gameModeTarget, setGameModeTarget] = useState<{ id: string; title: string } | null>(null);
+  const [chapterPage, setChapterPage] = useState<number>(0); // 5 chapters x 10 topics = 50 topics
+  const [showCupsModal, setShowCupsModal] = useState(false);
+  const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
+    energy: 20,
+    isUnlimited: false,
+    daysLeft: 0,
+  });
+
+  useEffect(() => {
+    const syncEnergy = () => setEnergyInfo(getEnergyState(userProfile?.plan));
+    syncEnergy();
+    window.addEventListener('ielts_energy_changed', syncEnergy);
+    return () => window.removeEventListener('ielts_energy_changed', syncEnergy);
+  }, [userProfile]);
 
   const showLockMessage = (msg: string) => {
     setLockToast(msg);
@@ -195,6 +210,7 @@ export default function LearnPage() {
   const handleLevelTabClick = (levelId: LevelKey) => {
     if (isLevelUnlocked(levelId)) {
       setSelectedLevel(levelId);
+      setChapterPage(0);
     } else {
       const targetTab = LEVEL_TABS.find((t) => t.id === levelId);
       const neededXp = (targetTab?.requiredXp || 1000) - currentXp;
@@ -207,11 +223,15 @@ export default function LearnPage() {
     }
   };
 
-  // Filter units for the selected level
-  const filteredUnits = units.filter((u) => {
+  // Filter 50 units for the selected level, paginated cleanly in chapters of 10
+  const filteredUnitsAll = units.filter((u) => {
     if (u.level) return u.level === selectedLevel;
     return selectedLevel === 'intermediate';
   });
+  const totalChapters = Math.max(1, Math.ceil(filteredUnitsAll.length / 10));
+  const safeChapter = Math.min(chapterPage, totalChapters - 1);
+  const filteredUnits = filteredUnitsAll.slice(safeChapter * 10, (safeChapter + 1) * 10);
+  const cupsInfo = getCupsProgress(currentXp);
 
   const getStars = (lessonId: string) => {
     return progress?.completedLessons?.[lessonId]?.stars || 0;
@@ -306,32 +326,55 @@ export default function LearnPage() {
             </h1>
           </div>
 
-          {/* Current XP Display */}
-          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 self-start sm:self-auto">
-            <Trophy className="w-6 h-6 text-amber-500" />
-            <div>
-              <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">
-                Jami To'plangan
+          {/* Current XP, Energy & Cups Display */}
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-blue-500/10 border border-blue-500/30">
+              <Zap className="w-5 h-5 text-blue-500" />
+              <div>
+                <div className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase">Energiya</div>
+                <div className="text-base font-black text-blue-600 dark:text-blue-400">
+                  {energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft}k)` : `${energyInfo.energy} ⚡`}
+                </div>
               </div>
-              <div className="text-xl font-black text-amber-600 dark:text-amber-400">
-                {currentXp} XP
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowCupsModal(true)}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-purple-500/10 border border-purple-500/30 hover:bg-purple-500/20 transition text-left"
+              title="30 ta kubok va qanday yutishni ko'rish"
+            >
+              <span className="text-xl">🏆</span>
+              <div>
+                <div className="text-[9px] font-bold text-purple-600 dark:text-purple-400 uppercase">Kuboklar</div>
+                <div className="text-base font-black text-purple-600 dark:text-purple-400">
+                  {cupsInfo.wonCount} / {cupsInfo.totalCups}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30">
+              <Trophy className="w-5 h-5 text-amber-500" />
+              <div>
+                <div className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase">Jami XP</div>
+                <div className="text-base font-black text-amber-600 dark:text-amber-400">{currentXp} XP</div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 1000 XP Promotion Progress Bar */}
+        {/* Dynamic Level XP Promotion Progress Bar */}
         <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-slate-600 dark:text-slate-400">
               Keyingi darajaga:{' '}
               <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">
-                {levelInfo.currentLevelXp} / 1000 XP
+                {levelInfo.currentLevelXp.toLocaleString()} / {levelInfo.nextLevelXp.toLocaleString()} XP
               </span>
             </span>
             <span className="text-slate-500 text-[11px]">
-              {1000 - levelInfo.currentLevelXp > 0
-                ? `Yana ${1000 - levelInfo.currentLevelXp} XP (Har mashq +5 XP)`
+              {levelInfo.nextLevelXp - levelInfo.currentLevelXp > 0
+                ? `Yana ${(levelInfo.nextLevelXp - levelInfo.currentLevelXp).toLocaleString()} XP • Navbatdagi kubok: ${cupsInfo.currentCupXp}/${XP_PER_CUP} XP`
                 : 'Daraja oshirildi! 🎉'}
             </span>
           </div>
@@ -352,7 +395,7 @@ export default function LearnPage() {
             CEFR Darajalari:
           </span>
           <span className="text-[11px] text-slate-500">
-            {maxUnlockedLevelIndex > 0 ? "O'tgan darajalarga qaytish mumkin ✓" : "1000 XP to'plab yangi darajani oching"}
+            {maxUnlockedLevelIndex > 0 ? "Har bir darajada 50 ta mavzu • Qaytish mumkin ✓" : "3 000 XP to'plab Elementary darajasini oching"}
           </span>
         </div>
 
@@ -410,6 +453,75 @@ export default function LearnPage() {
           })}
         </div>
       </div>
+
+      {/* 50-Topic Chapter Pagination */}
+      {filteredUnitsAll.length > 10 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3">
+          <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+            Mavzular ({filteredUnitsAll.length} ta mavzu):
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from({ length: totalChapters }, (_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setChapterPage(idx)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  safeChapter === idx
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {idx * 10 + 1}–{Math.min((idx + 1) * 10, filteredUnitsAll.length)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 30 Cups Modal */}
+      {showCupsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-slate-900 text-white border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-black flex items-center gap-2">🏆 30 ta IELTS Kubogi</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Qanday yutiladi: Har <strong>3 000 XP</strong> to&apos;plaganingizda bitta kubok yutasiz! Hozir: {cupsInfo.wonCount}/{TOTAL_CUPS} ta.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCupsModal(false)}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold"
+              >
+                Yopish
+              </button>
+            </div>
+            <div className="overflow-y-auto grid grid-cols-3 sm:grid-cols-5 gap-2.5 pr-1">
+              {Array.from({ length: TOTAL_CUPS }, (_, i) => {
+                const cupNum = i + 1;
+                const reqXp = cupNum * XP_PER_CUP;
+                const unlocked = currentXp >= reqXp;
+                return (
+                  <div
+                    key={cupNum}
+                    className={`p-3 rounded-2xl border text-center space-y-1 ${
+                      unlocked
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-slate-800/60 border-slate-700 text-slate-500 opacity-70'
+                    }`}
+                  >
+                    <div className="text-2xl">{unlocked ? '🏆' : '🔒'}</div>
+                    <div className="text-xs font-black">Kubok #{cupNum}</div>
+                    <div className="text-[10px] font-bold">{reqXp.toLocaleString()} XP</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ─── Units with Duolingo Winding Paths ─── */}
       <div className="space-y-12">
@@ -518,7 +630,7 @@ export default function LearnPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
                   <div className="space-y-1">
                     <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      Mavzu {unitIdx + 1}
+                      Mavzu {unit.order || unitIdx + 1} / 50
                     </span>
                     <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                       {unit.topic}

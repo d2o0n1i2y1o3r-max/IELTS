@@ -359,55 +359,61 @@ export function getLevelFromXP(xp: number): {
   band: string;
 } {
   const safeXp = Math.max(0, xp || 0);
-  if (safeXp < 1000) {
+  // Cumulative thresholds:
+  // Beginner: 0 .. 3,000 (3,000 XP to reach Elementary)
+  // Elementary: 3,000 .. 8,000 (5,000 XP to reach Intermediate)
+  // Intermediate: 8,000 .. 23,000 (15,000 XP -> 3x scaling)
+  // Upper-Intermediate: 23,000 .. 68,000 (45,000 XP -> 3x scaling)
+  // Advanced: 68,000+
+  if (safeXp < 3000) {
     return {
       level: 'beginner',
       label: "Boshlang'ich (Beginner)",
       currentLevelXp: safeXp,
-      nextLevelXp: 1000,
-      progressPercent: Math.min(100, Math.floor((safeXp / 1000) * 100)),
+      nextLevelXp: 3000,
+      progressPercent: Math.min(100, Math.floor((safeXp / 3000) * 100)),
       band: 'Band 3.5 – 4.0',
     };
   }
-  if (safeXp < 2000) {
-    const lvlXp = safeXp - 1000;
+  if (safeXp < 8000) {
+    const lvlXp = safeXp - 3000;
     return {
       level: 'elementary',
       label: 'Elementary',
       currentLevelXp: lvlXp,
-      nextLevelXp: 1000,
-      progressPercent: Math.min(100, Math.floor((lvlXp / 1000) * 100)),
+      nextLevelXp: 5000,
+      progressPercent: Math.min(100, Math.floor((lvlXp / 5000) * 100)),
       band: 'Band 4.5 – 5.0',
     };
   }
-  if (safeXp < 3000) {
-    const lvlXp = safeXp - 2000;
+  if (safeXp < 23000) {
+    const lvlXp = safeXp - 8000;
     return {
       level: 'intermediate',
       label: "O'rta (Intermediate)",
       currentLevelXp: lvlXp,
-      nextLevelXp: 1000,
-      progressPercent: Math.min(100, Math.floor((lvlXp / 1000) * 100)),
+      nextLevelXp: 15000,
+      progressPercent: Math.min(100, Math.floor((lvlXp / 15000) * 100)),
       band: 'Band 5.5 – 6.0',
     };
   }
-  if (safeXp < 4000) {
-    const lvlXp = safeXp - 3000;
+  if (safeXp < 68000) {
+    const lvlXp = safeXp - 23000;
     return {
       level: 'upper',
       label: 'Upper-Intermediate',
       currentLevelXp: lvlXp,
-      nextLevelXp: 1000,
-      progressPercent: Math.min(100, Math.floor((lvlXp / 1000) * 100)),
+      nextLevelXp: 45000,
+      progressPercent: Math.min(100, Math.floor((lvlXp / 45000) * 100)),
       band: 'Band 6.5 – 7.0',
     };
   }
-  const lvlXp = safeXp - 4000;
+  const lvlXp = safeXp - 68000;
   return {
     level: 'advanced',
     label: 'Advanced (Yuqori)',
     currentLevelXp: lvlXp,
-    nextLevelXp: 1000,
+    nextLevelXp: 45000,
     progressPercent: 100,
     band: 'Band 7.5 – 9.0',
   };

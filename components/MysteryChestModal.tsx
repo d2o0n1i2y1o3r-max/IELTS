@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Trophy, X, Zap, Crown, Flame } from 'lucide-react';
+import { Sparkles, Trophy, X, Zap, Crown, Flame, Puzzle } from 'lucide-react';
 import { awardLearnXp, readStoredUserSafe } from '@/lib/learn-xp';
+import { addPuzzlePiecesFromChest, OutfitItem } from '@/lib/gamification';
 
 export type ChestRarity = 'rare' | 'super-rare' | 'mythic' | 'legendary';
 
@@ -85,6 +86,12 @@ export default function MysteryChestModal({
   const [isOpened, setIsOpened] = useState(false);
   const [rarity, setRarity] = useState<ChestRarity>('rare');
   const [claiming, setClaiming] = useState(false);
+  const [puzzleDrop, setPuzzleDrop] = useState<{
+    item: OutfitItem;
+    piecesAdded: number;
+    currentPieces: number;
+    unlockedNow: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -92,6 +99,7 @@ export default function MysteryChestModal({
       setIsOpened(false);
       setShaking(false);
       setClaiming(false);
+      setPuzzleDrop(null);
 
       // Roll rarity
       const rand = Math.random() * 100;
@@ -167,8 +175,9 @@ export default function MysteryChestModal({
     if (nextHits > 0) {
       playHitSound(120 + (4 - nextHits) * 60);
     } else {
-      // 4th hit: Burst open!
+      // 4th hit: Burst open & drop Uzbek Outfit Puzzle Pieces!
       setIsOpened(true);
+      setPuzzleDrop(addPuzzlePiecesFromChest(rarity));
       playVictoryFanfare();
     }
   };
@@ -369,6 +378,23 @@ export default function MysteryChestModal({
                   {currentConfig.dropRateText}
                 </div>
               </div>
+
+              {puzzleDrop && (
+                <div className="mt-3 pt-3 border-t border-slate-700/80 text-xs space-y-1">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-600/30 text-purple-200 font-extrabold">
+                    <Puzzle className="w-3.5 h-3.5" />
+                    +{puzzleDrop.piecesAdded} ta Pazzl bo‘lagi tushdi!
+                  </div>
+                  <p className="font-bold text-white">
+                    {puzzleDrop.item.name} ({puzzleDrop.currentPieces} / {puzzleDrop.item.requiredPieces})
+                  </p>
+                  {puzzleDrop.unlockedNow && (
+                    <p className="text-emerald-400 font-black">
+                      🎉 To‘liq yig‘ildi! Kiyim ochildi (Profil → Kiyintirish)!
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Claim Button */}

@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { Lesson, Exercise, LearnProgress, GameMode, GAME_MODES } from '@/lib/types';
-import { awardLearnXp, mergeAndSaveProgress, readLocalProgressSafe } from '@/lib/learn-xp';
-import { ArrowRight, CheckCircle, AlertCircle, Loader2, BookOpen, Crown, Gem, Shield } from 'lucide-react';
+import { awardLearnXp, mergeAndSaveProgress, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
+import { consumeWrongAnswerEnergy, getEnergyState } from '@/lib/gamification';
+import { ArrowRight, CheckCircle, AlertCircle, Loader2, BookOpen, Crown, Gem, Shield, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 // Exercise components
@@ -112,6 +113,11 @@ export default function LessonPlayerPage() {
   const [resultsMap, setResultsMap] = useState<Record<string, boolean>>({});
   const [earnedSessionXp, setEarnedSessionXp] = useState(0);
   const [lastXpDelta, setLastXpDelta] = useState(0);
+  const [energyLost, setEnergyLost] = useState(0);
+  const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean }>({
+    energy: 20,
+    isUnlimited: false,
+  });
 
   useEffect(() => {
     async function loadData() {
@@ -198,6 +204,7 @@ export default function LessonPlayerPage() {
         setLesson(configuredLesson);
         setProgress(mergedProg);
         setCurrentLesson(configuredLesson);
+        setEnergyInfo(getEnergyState(userData?.plan));
         setStartTime(Date.now());
       } catch (error) {
         console.error('Error loading lesson:', error);
@@ -229,7 +236,16 @@ export default function LessonPlayerPage() {
     addExerciseResult(currentExercise.id, correct);
     markExerciseSeen(currentExercise);
 
-    // Award XP immediately per correct answer so XP visibly increases on every question!
+    // Award XP on correct answer; lose -2 Energy on wrong answer (unless PRO/Plus unlimited)
+    const userPlan = readStoredUserSafe()?.plan;
+    if (!correct) {
+      const updatedEnergy = consumeWrongAnswerEnergy(userPlan);
+      setEnergyInfo(updatedEnergy);
+      setEnergyLost(updatedEnergy.isUnlimited ? 0 : 2);
+    } else {
+      setEnergyLost(0);
+    }
+
     const perQuestionXp = correct ? Math.round(5 * gameMode.multiplier) : 1;
     setLastXpDelta(perQuestionXp);
     setEarnedSessionXp((prev) => prev + perQuestionXp);
@@ -253,6 +269,7 @@ export default function LessonPlayerPage() {
   const handleContinue = () => {
     setShowFeedback(false);
     setLastXpDelta(0);
+    setEnergyLost(0);
 
     if (currentExerciseIndex < (lesson?.exercises.length || 0) - 1) {
       setCurrentExerciseIndex(currentExerciseIndex + 1);
@@ -386,6 +403,10 @@ export default function LessonPlayerPage() {
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold">
               ⚡ {progress?.xp || 0} XP
             </span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-extrabold inline-flex items-center gap-1">
+              <Zap className="w-3 h-3" />
+              {energyInfo.isUnlimited ? '∞' : energyInfo.energy}
+            </span>
           </div>
 
           {/* Theory Guidebook Button */}
@@ -435,15 +456,22 @@ export default function LessonPlayerPage() {
                   <AlertCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <p className={`font-semibold ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
                       {isCorrect ? t('learn.correct') : t('learn.incorrect')}
                     </p>
-                    {lastXpDelta > 0 && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black">
-                        +{lastXpDelta} XP
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {energyLost > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-black">
+                          -{energyLost} ⚡ Energiya
+                        </span>
+                      )}
+                      {lastXpDelta > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black">
+                          +{lastXpDelta} XP
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {!isCorrect && (
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">

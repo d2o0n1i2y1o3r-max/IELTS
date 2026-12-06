@@ -1,5 +1,7 @@
 'use client';
 
+import { grantPlanUnlimitedEnergy } from './gamification';
+
 export type UserPlan = 'demo' | 'free' | 'pro' | 'pro_yearly' | 'plus';
 export type AIModelType = 'gemini' | 'claude' | 'chatgpt' | 'claude_opus';
 
@@ -162,6 +164,7 @@ export function upgradePlan(plan: 'pro' | 'plus' | 'pro_yearly'): UserProfile | 
   } else if (plan === 'plus') {
     user.activeModel = 'chatgpt';
   }
+  grantPlanUnlimitedEnergy(plan);
   saveStoredUser(user);
   return user;
 }

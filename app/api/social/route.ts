@@ -1,0 +1,299 @@
+import { NextResponse } from 'next/server';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { getUsersData, getLearnLessonsData } from '@/lib/db';
+
+const SOCIAL_FILE = path.join(process.cwd(), 'data', 'social-data.json');
+const TMP_SOCIAL_FILE = path.join(os.tmpdir(), 'ieltsprep-social-data.json');
+const ADMIN_FILE = path.join(process.cwd(), 'data', 'admin-data.json');
+const TMP_ADMIN_FILE = path.join(os.tmpdir(), 'ieltsprep-admin-data.json');
+
+interface SocialStore {
+  profiles: Record<string, any>;
+  friendships: Record<string, string[]>;
+  messages: Array<{ id: string; from: string; to: string; text: string; createdAt: string }>;
+  battles: Array<{
+    id: string;
+    challengerId: string;
+    challengerName: string;
+    opponentId: string;
+    opponentName: string;
+    questions: any[];
+    submissions: Record<
+      string,
+      { userId: string; name: string; score: number; total: number; durationMs: number; finishedAt: string }
+    >;
+    winnerId: string | null;
+    rewardClaimedBy: string[];
+    createdAt: string;
+  }>;
+}
+
+function readJson(file: string) {
+  try {
+    if (!fs.existsSync(file)) return null;
+    return JSON.parse(fs.readFileSync(file, 'utf-8') || '{}');
+  } catch {
+    return null;
+  }
+}
+
+function getSocialStore(): SocialStore {
+  const empty: SocialStore = { profiles: {}, friendships: {}, messages: [], battles: [] };
+  const tmp = readJson(TMP_SOCIAL_FILE);
+  const local = readJson(SOCIAL_FILE);
+  if (tmp && fs.existsSync(TMP_SOCIAL_FILE)) {
+    const tTime = fs.statSync(TMP_SOCIAL_FILE).mtimeMs;
+    const lTime = fs.existsSync(SOCIAL_FILE) ? fs.statSync(SOCIAL_FILE).mtimeMs : 0;
+    if (tTime >= lTime) return { ...empty, ...tmp };
+  }
+  return { ...empty, ...(local || {}) };
+}
+
+function saveSocialStore(store: SocialStore) {
+  const payload = JSON.stringify(store, null, 2);
+  try {
+    fs.writeFileSync(SOCIAL_FILE, payload, 'utf-8');
+  } catch {}
+  try {
+    fs.writeFileSync(TMP_SOCIAL_FILE, payload, 'utf-8');
+  } catch {}
+}
+
+function getDirectoryUsers(store: SocialStore) {
+  const map = new Map<string, any>();
+
+  const adminJson = readJson(TMP_ADMIN_FILE) || readJson(ADMIN_FILE) || { users: [] };
+  for (const u of adminJson.users || []) {
+    if (!u.id || u.isDemo || u.plan === 'demo') continue;
+    map.set(u.id, {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      xp: u.xp || 0,
+      overallLevel: u.overallLevel || 'beginner',
+      plan: u.plan || 'free',
+      avatarLoadout: u.avatarLoadout || null,
+    });
+  }
+
+  for (const ru of getUsersData()) {
+    if (!ru.id || (ru.email || '').includes('@demo.')) continue;
+    const prev = map.get(ru.id) || {};
+    map.set(ru.id, {
+      ...prev,
+      id: ru.id,
+      name: ru.name || prev.name,
+      email: ru.email || prev.email,
+      xp: Math.max(Number(prev.xp || 0), Number(ru.xp || 0)),
+      overallLevel: ru.overallLevel || prev.overallLevel || 'beginner',
+      plan: ru.plan || prev.plan || 'free',
+    });
+  }
+
+  for (const [id, prof] of Object.entries(store.profiles || {})) {
+    const prev = map.get(id) || {};
+    map.set(id, {
+      ...prev,
+      ...prof,
+      id,
+      xp: Math.max(Number(prev.xp || 0), Number(prof.xp || 0)),
+    });
+  }
+
+  return Array.from(map.values()).filter((u) => u.name && !String(u.email || '').includes('@demo.'));
+}
+
+function pick20TestQuestions() {
+  const lessons = getLearnLessonsData();
+  const pool: any[] = [];
+  const seen = new Set<string>();
+  for (const lesson of lessons) {
+    for (const ex of lesson.exercises || []) {
+      if (ex.type === 'multiple-choice' && Array.isArray(ex.options) && ex.options.length >= 2) {
+        const key = (ex.question || '').trim().toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          pool.push(ex);
+        }
+      }
+    }
+  }
+  // Shuffle Fisher-Yates & take 20
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 20);
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId') || '';
+    const query = (searchParams.get('q') || '').toLowerCase().trim();
+    const peerId = searchParams.get('peerId') || '';
+
+    const store = getSocialStore();
+    const allUsers = getDirectoryUsers(store);
+
+    const searchResults = query
+      ? allUsers.filter(
+          (u) =>
+            u.id !== userId &&
+            (u.name.toLowerCase().includes(query) || (u.email || '').toLowerCase().includes(query))
+        )
+      : allUsers.filter((u) => u.id !== userId).slice(0, 25);
+
+    const friendIds = new Set(store.friendships[userId] || []);
+    const friends = allUsers.filter((u) => friendIds.has(u.id));
+
+    const messages = peerId
+      ? store.messages.filter(
+          (m) => (m.from === userId && m.to === peerId) || (m.from === peerId && m.to === userId)
+        )
+      : [];
+
+    const battles = store.battles
+      .filter((b) => b.challengerId === userId || b.opponentId === userId)
+      .slice(0, 20);
+
+    return NextResponse.json({
+      searchResults,
+      friends,
+      messages,
+      battles,
+    });
+  } catch (err) {
+    console.error('[social/GET]', err);
+    return NextResponse.json({ error: 'Social fetch failed' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { action } = body;
+    const store = getSocialStore();
+
+    if (action === 'sync_profile') {
+      const { user } = body;
+      if (!user?.id || !user?.name) {
+        return NextResponse.json({ error: 'Invalid user' }, { status: 400 });
+      }
+      store.profiles[user.id] = {
+        id: user.id,
+        name: user.name,
+        email: user.email || '',
+        xp: Number(user.xp || 0),
+        overallLevel: user.overallLevel || 'beginner',
+        plan: user.plan || 'free',
+        avatarLoadout: user.avatarLoadout || null,
+      };
+      saveSocialStore(store);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === 'add_friend') {
+      const { userId, friendId } = body;
+      if (!userId || !friendId || userId === friendId) {
+        return NextResponse.json({ error: 'Invalid friend ids' }, { status: 400 });
+      }
+      const listA = new Set(store.friendships[userId] || []);
+      listA.add(friendId);
+      store.friendships[userId] = Array.from(listA);
+
+      const listB = new Set(store.friendships[friendId] || []);
+      listB.add(userId);
+      store.friendships[friendId] = Array.from(listB);
+
+      saveSocialStore(store);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === 'send_message') {
+      const { from, to, text } = body;
+      if (!from || !to || !String(text || '').trim()) {
+        return NextResponse.json({ error: 'Message text required' }, { status: 400 });
+      }
+      const msg = {
+        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        from,
+        to,
+        text: String(text).trim().slice(0, 800),
+        createdAt: new Date().toISOString(),
+      };
+      store.messages.push(msg);
+      if (store.messages.length > 500) {
+        store.messages = store.messages.slice(-500);
+      }
+      saveSocialStore(store);
+      return NextResponse.json({ success: true, message: msg });
+    }
+
+    if (action === 'create_battle') {
+      const { challengerId, challengerName, opponentId, opponentName } = body;
+      if (!challengerId || !opponentId) {
+        return NextResponse.json({ error: 'Challenger and opponent required' }, { status: 400 });
+      }
+      const questions = pick20TestQuestions();
+      const battle = {
+        id: `battle-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        challengerId,
+        challengerName: challengerName || 'O‘yinchi 1',
+        opponentId,
+        opponentName: opponentName || 'Do‘st',
+        questions,
+        submissions: {},
+        winnerId: null,
+        rewardClaimedBy: [],
+        createdAt: new Date().toISOString(),
+      };
+      store.battles.unshift(battle);
+      if (store.battles.length > 50) {
+        store.battles = store.battles.slice(0, 50);
+      }
+      saveSocialStore(store);
+      return NextResponse.json({ success: true, battle });
+    }
+
+    if (action === 'submit_battle') {
+      const { battleId, userId, name, score, total, durationMs } = body;
+      const battle = store.battles.find((b) => b.id === battleId);
+      if (!battle) {
+        return NextResponse.json({ error: 'Battle not found' }, { status: 404 });
+      }
+      const finishedAt = new Date().toISOString();
+      battle.submissions[userId] = {
+        userId,
+        name: name || 'O‘yinchi',
+        score: Number(score || 0),
+        total: Number(total || 20),
+        durationMs: Number(durationMs || 0),
+        finishedAt,
+      };
+
+      // First player to finish all 20 tests wins +100 XP!
+      let awardedWinnerXp = 0;
+      if (!battle.winnerId) {
+        battle.winnerId = userId;
+        battle.rewardClaimedBy.push(userId);
+        awardedWinnerXp = 100;
+      }
+
+      saveSocialStore(store);
+      return NextResponse.json({
+        success: true,
+        battle,
+        isWinner: battle.winnerId === userId,
+        awardedWinnerXp,
+      });
+    }
+
+    return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+  } catch (err) {
+    console.error('[social/POST]', err);
+    return NextResponse.json({ error: 'Social action failed' }, { status: 500 });
+  }
+}

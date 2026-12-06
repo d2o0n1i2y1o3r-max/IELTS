@@ -6,6 +6,7 @@ import { useAppStore } from '@/lib/store';
 import { ExamPart, Question, PracticeSession } from '@/lib/types';
 import { Mic, ArrowRight, BookOpen, Sparkles, Award, History, Layers, Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import LandingExperience from '@/components/LandingExperience';
 
 export default function HomePage() {
   const router = useRouter();
@@ -14,18 +15,21 @@ export default function HomePage() {
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState<ExamPart>('part1');
   const [selectedCategory, setSelectedCategory] = useState<string>('All Topics');
 
   useEffect(() => {
-    // Agar foydalanuvchi hali ro'yxatdan o'tmagan bo'lsa, ro'yxatdan o'tish sahifasiga yo'naltirish
+    // Show clean landing page (O'yinlar, Vositalar, Qo'llanma) when user hasn't registered yet
     if (typeof window !== 'undefined') {
       try {
         const savedProfile = localStorage.getItem('ielts_user_profile');
         if (!savedProfile) {
-          router.replace('/auth');
+          setHasProfile(false);
+          setLoading(false);
           return;
         }
+        setHasProfile(true);
       } catch (e) {
         console.warn('Profile check error:', e);
       }
@@ -120,6 +124,10 @@ export default function HomePage() {
     completedCount > 0
       ? (history.reduce((acc, curr) => acc + (curr.evaluation?.overallBand || 6.0), 0) / completedCount).toFixed(1)
       : '0.0';
+
+  if (hasProfile === false) {
+    return <LandingExperience onStart={() => router.push('/auth?register=1')} />;
+  }
 
   return (
     <div className="space-y-12 pb-12">

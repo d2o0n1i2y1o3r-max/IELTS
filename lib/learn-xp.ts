@@ -114,3 +114,29 @@ export function awardLearnXp(
 
   return updated;
 }
+
+export function spendLearnXp(cost: number, fallbackUserId = 'user-default'): { ok: boolean; xp: number } {
+  const current = readLocalProgressSafe(fallbackUserId);
+  if (current.xp < cost) {
+    return { ok: false, xp: current.xp };
+  }
+  const nextXp = current.xp - cost;
+  const updated: LearnProgress = {
+    ...current,
+    xp: nextXp,
+    lastActiveDate: new Date().toISOString(),
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(updated));
+      const profRaw = localStorage.getItem(PROFILE_KEY);
+      if (profRaw) {
+        const prof = JSON.parse(profRaw);
+        prof.xp = nextXp;
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(prof));
+        window.dispatchEvent(new Event('ielts_auth_changed'));
+      }
+    } catch {}
+  }
+  return { ok: true, xp: nextXp };
+}

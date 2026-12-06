@@ -21,24 +21,45 @@ import {
   LogOut,
   GraduationCap,
   Settings,
+  Swords,
+  Zap,
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
+import UzbekAvatar from './UzbekAvatar';
+import { getEnergyState, getWardrobeState, AvatarLoadout } from '@/lib/gamification';
 import { useTranslation } from 'react-i18next';
 import { getStoredUser, logoutUser, UserProfile } from '@/lib/userAuth';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
+  const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
+    energy: 20,
+    isUnlimited: false,
+    daysLeft: 0,
+  });
   const pathname = usePathname();
   const { t } = useTranslation();
 
   useEffect(() => {
-    setUserProfile(getStoredUser());
-    const onAuth = () => setUserProfile(getStoredUser());
-    window.addEventListener('ielts_auth_changed', onAuth);
-    return () => window.removeEventListener('ielts_auth_changed', onAuth);
+    const syncAll = () => {
+      const u = getStoredUser();
+      setUserProfile(u);
+      setAvatarLoadout(getWardrobeState().loadout);
+      setEnergyInfo(getEnergyState(u?.plan));
+    };
+    syncAll();
+    window.addEventListener('ielts_auth_changed', syncAll);
+    window.addEventListener('ielts_wardrobe_changed', syncAll);
+    window.addEventListener('ielts_energy_changed', syncAll);
+    return () => {
+      window.removeEventListener('ielts_auth_changed', syncAll);
+      window.removeEventListener('ielts_wardrobe_changed', syncAll);
+      window.removeEventListener('ielts_energy_changed', syncAll);
+    };
   }, []);
 
   const handleLogout = () => {
@@ -49,13 +70,19 @@ export default function Navbar() {
     }
   };
 
+  // Hide app sidebar when not registered/logged in (pre-login landing handles top header)
+  if (!userProfile) {
+    return null;
+  }
+
   const navSections = [
     {
       title: 'ASOSIY',
       items: [
-        { href: '/auth', label: userProfile ? 'Mening profilim' : "Ro'yxatdan o'tish", icon: User },
+        { href: '/auth', label: 'Mening profilim', icon: User },
         { href: '/', label: t('nav.home') || 'Bosh sahifa', icon: Sparkles },
         { href: '/learn', label: "Darslar va Mashqlar", icon: FileText },
+        { href: '/friends', label: "Do'stlar & Battle", icon: Swords },
       ],
     },
     {
@@ -215,23 +242,27 @@ export default function Navbar() {
         <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-center justify-between gap-2">
             <LanguageSwitcher />
+            <span className="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-black flex items-center gap-1">
+              <Zap className="w-3.5 h-3.5" />
+              {energyInfo.isUnlimited ? `∞ (${energyInfo.daysLeft}k)` : energyInfo.energy}
+            </span>
             <ThemeToggle />
           </div>
           {userProfile && (
             <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-brand-500/10 dark:bg-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold text-xs uppercase flex-shrink-0">
-                  {userProfile.email?.substring(0, 2) || 'GU'}
+              <Link href="/auth" className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                  <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={36} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[115px]">
-                    {userProfile.email || 'Foydalanuvchi'}
+                    {userProfile.name || userProfile.email || 'Foydalanuvchi'}
                   </p>
                   <p className="text-[10px] text-slate-500 capitalize">
                     {userProfile.isDemo ? 'Demo Mode' : userProfile.plan || 'Free'}
                   </p>
                 </div>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -311,19 +342,19 @@ export default function Navbar() {
               </div>
               {userProfile && (
                 <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-brand-500/10 dark:bg-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold text-xs uppercase flex-shrink-0">
-                      {userProfile.email?.substring(0, 2) || 'GU'}
+                  <Link href="/auth" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                      <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={36} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
-                        {userProfile.email || 'Foydalanuvchi'}
+                        {userProfile.name || userProfile.email || 'Foydalanuvchi'}
                       </p>
                       <p className="text-[10px] text-slate-500 capitalize">
                         {userProfile.isDemo ? 'Demo Mode' : userProfile.plan || 'Free'}
                       </p>
                     </div>
-                  </div>
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
