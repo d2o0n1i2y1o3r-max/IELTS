@@ -457,6 +457,159 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
   },
 ];
 
+// Expand catalog cleanly to exact requested counts:
+// fullSkin > 40 (44), head > 30 (34), top = 40, bottom = 60, shoes = 50
+(function buildExpandedUzbekCatalog() {
+  const regions = [
+    'Chust', 'Marg‘ilon', 'Buxoro', 'Samarqand', 'Xiva', 'Shahrisabz', 'Qo‘qon',
+    'Toshkent', 'Farg‘ona', 'Andijon', 'Namangan', 'Termiz', 'Urganch', 'G‘ijduvon',
+    'Karmana', 'Nurota', 'Rishton', 'Kitob', 'Boysun', 'Xorazm',
+  ];
+  const palettes: Array<{ p: string; s: string; a: string; pat: 'atlas' | 'zardozi' | 'chust' | 'beqasam'; label: string }> = [
+    { p: '#0F172A', s: '#FFFFFF', a: '#CBD5E1', pat: 'chust', label: 'Qora-Oq Qalampir' },
+    { p: '#DB2777', s: '#FACC15', a: '#22D3EE', pat: 'atlas', label: 'Kamalak Xon-Atlas' },
+    { p: '#1E3A8A', s: '#F59E0B', a: '#FDE047', pat: 'zardozi', label: 'Zardo‘zi Baxmal' },
+    { p: '#0F766E', s: '#FBBF24', a: '#5EEAD4', pat: 'beqasam', label: 'Feruza Beqasam' },
+    { p: '#7C2D12', s: '#FACC15', a: '#FDBA74', pat: 'zardozi', label: 'Yoqut Shohona' },
+    { p: '#4C1D95', s: '#F472B6', a: '#38BDF8', pat: 'atlas', label: 'Binafsha Ipak' },
+    { p: '#065F46', s: '#FDE047', a: '#A7F3D0', pat: 'beqasam', label: 'Zumrad Naqshli' },
+    { p: '#991B1B', s: '#FBBF24', a: '#FCA5A5', pat: 'atlas', label: 'Anor Adras' },
+    { p: '#312E81', s: '#EC4899', a: '#FACC15', pat: 'beqasam', label: 'Ko‘k Ipak' },
+    { p: '#78350F', s: '#F59E0B', a: '#FEF08A', pat: 'zardozi', label: 'Oltin O‘ymakor' },
+  ];
+  const rarities: OutfitRarity[] = ['rare', 'super-rare', 'epic', 'mythic'];
+
+  const countSlot = (slot: OutfitSlot) => OUTFIT_CATALOG.filter((i) => i.slot === slot).length;
+  const pickRarity = (idx: number): OutfitRarity => rarities[idx % rarities.length];
+
+  const baseHeads = OUTFIT_CATALOG.filter((i) => i.slot === 'head' && i.id !== 'default-head-none').map((i) => i.id);
+  const headStyles = ['Do‘ppi', 'Ipak Do‘ppi', 'Zardo‘zi Do‘ppi', 'Baxmal Do‘ppi', 'Milliy Telpak', 'Salla'];
+  while (countSlot('head') < 34) {
+    const i = countSlot('head');
+    const reg = regions[i % regions.length];
+    const pal = palettes[i % palettes.length];
+    const r = pickRarity(i);
+    const id = `head-uz-${i}`;
+    baseHeads.push(id);
+    OUTFIT_CATALOG.push({
+      id,
+      name: `${reg} ${pal.label} ${headStyles[i % headStyles.length]}`,
+      slot: 'head',
+      rarity: r,
+      xpCost: r === 'mythic' ? 1150 : r === 'epic' ? 700 : r === 'super-rare' ? 420 : 240,
+      requiredPieces: RARITY_PIECES[r],
+      description: `${reg} hunarmandlari uslubidagi ${pal.label.toLowerCase()} bosh kiyimi.`,
+      primaryColor: pal.p,
+      secondaryColor: pal.s,
+      accentColor: pal.a,
+      pattern: pal.pat,
+    });
+  }
+
+  const baseTops = OUTFIT_CATALOG.filter((i) => i.slot === 'top' && i.id !== 'default-top-tee').map((i) => i.id);
+  const topStyles = ['Yaktak', 'Xon-Atlas Ko‘ylak', 'Zardo‘zi Chopon', 'Beqasam To‘n', 'Adras Nimcha'];
+  while (countSlot('top') < 40) {
+    const i = countSlot('top');
+    const reg = regions[(i + 2) % regions.length];
+    const pal = palettes[(i + 1) % palettes.length];
+    const r = pickRarity(i);
+    const id = `top-uz-${i}`;
+    baseTops.push(id);
+    OUTFIT_CATALOG.push({
+      id,
+      name: `${reg} ${pal.label} ${topStyles[i % topStyles.length]}`,
+      slot: 'top',
+      rarity: r,
+      xpCost: r === 'mythic' ? 1450 : r === 'epic' ? 900 : r === 'super-rare' ? 560 : 320,
+      requiredPieces: RARITY_PIECES[r],
+      description: `${reg} milliy matolaridan tikilgan ${topStyles[i % topStyles.length].toLowerCase()}.`,
+      primaryColor: pal.p,
+      secondaryColor: pal.s,
+      accentColor: pal.a,
+      pattern: pal.pat,
+    });
+  }
+
+  const baseBottoms = OUTFIT_CATALOG.filter((i) => i.slot === 'bottom' && i.id !== 'default-bottom-jeans').map((i) => i.id);
+  const bottomStyles = ['Milliy Ishton', 'Beqasam Shim', 'Zardo‘zi Shalvar', 'Baxmal Shim', 'Ipak Shim'];
+  while (countSlot('bottom') < 60) {
+    const i = countSlot('bottom');
+    const reg = regions[(i + 4) % regions.length];
+    const pal = palettes[(i + 3) % palettes.length];
+    const r = pickRarity(i);
+    const id = `bottom-uz-${i}`;
+    baseBottoms.push(id);
+    OUTFIT_CATALOG.push({
+      id,
+      name: `${reg} ${pal.label} ${bottomStyles[i % bottomStyles.length]}`,
+      slot: 'bottom',
+      rarity: r,
+      xpCost: r === 'mythic' ? 880 : r === 'epic' ? 550 : r === 'super-rare' ? 360 : 190,
+      requiredPieces: RARITY_PIECES[r],
+      description: `${reg} uslubidagi qulay va ko‘rkam milliy shim.`,
+      primaryColor: pal.p,
+      secondaryColor: pal.s,
+      accentColor: pal.a,
+      pattern: pal.pat,
+    });
+  }
+
+  const baseShoes = OUTFIT_CATALOG.filter((i) => i.slot === 'shoes' && i.id !== 'default-shoes-sneakers').map((i) => i.id);
+  const shoeStyles = ['Mahsi', 'Kovush', 'Zardo‘zi Etik', 'Charm Mahsi', 'Naqshli Kovush'];
+  while (countSlot('shoes') < 50) {
+    const i = countSlot('shoes');
+    const reg = regions[(i + 6) % regions.length];
+    const pal = palettes[(i + 5) % palettes.length];
+    const r = pickRarity(i);
+    const id = `shoes-uz-${i}`;
+    baseShoes.push(id);
+    OUTFIT_CATALOG.push({
+      id,
+      name: `${reg} ${pal.label} ${shoeStyles[i % shoeStyles.length]}`,
+      slot: 'shoes',
+      rarity: r,
+      xpCost: r === 'mythic' ? 820 : r === 'epic' ? 500 : r === 'super-rare' ? 310 : 170,
+      requiredPieces: RARITY_PIECES[r],
+      description: `${reg} kosibchiligi uslubidagi milliy poyabzal.`,
+      primaryColor: pal.p,
+      secondaryColor: pal.s,
+      accentColor: pal.a,
+      pattern: pal.pat,
+    });
+  }
+
+  const skinTitles = ['Shahzodasi', 'Malikasi', 'Sardori', 'Ustozi', 'Bayram To‘plami', 'Shohona Libosi'];
+  while (countSlot('fullSkin') < 44) {
+    const i = countSlot('fullSkin');
+    const reg = regions[i % regions.length];
+    const pal = palettes[i % palettes.length];
+    const r = pickRarity(i);
+    const hId = baseHeads[i % baseHeads.length];
+    const tId = baseTops[i % baseTops.length];
+    const bId = baseBottoms[i % baseBottoms.length];
+    const sId = baseShoes[i % baseShoes.length];
+    OUTFIT_CATALOG.push({
+      id: `skin-uz-${i}`,
+      name: `${reg} ${pal.label} ${skinTitles[i % skinTitles.length]}`,
+      slot: 'fullSkin',
+      rarity: r,
+      xpCost: r === 'mythic' ? 4000 : r === 'epic' ? 2300 : r === 'super-rare' ? 1350 : 650,
+      requiredPieces: RARITY_PIECES[r],
+      description: `${reg} uslubidagi bosh-oyoq to‘liq o‘zbek milliy to‘plami.`,
+      primaryColor: pal.p,
+      secondaryColor: pal.s,
+      accentColor: pal.a,
+      pattern: pal.pat,
+      includes: {
+        head: hId,
+        top: tId,
+        bottom: bId,
+        shoes: sId,
+      },
+    });
+  }
+})();
+
 // 30 Cups — every 3,000 XP wins one cup!
 export const TOTAL_CUPS = 30;
 export const XP_PER_CUP = 3000;

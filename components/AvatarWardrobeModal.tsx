@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import UzbekAvatar from './UzbekAvatar';
+import UzbekAvatar, { OutfitItemPreview } from './UzbekAvatar';
 import {
   OUTFIT_CATALOG,
   OutfitItem,
+  OutfitRarity,
   OutfitSlot,
   RARITY_BADGE,
   WardrobeState,
@@ -35,6 +36,7 @@ export default function AvatarWardrobeModal({
 }: AvatarWardrobeModalProps) {
   const [wardrobe, setWardrobe] = useState<WardrobeState>(() => getWardrobeState());
   const [activeSlot, setActiveSlot] = useState<OutfitSlot>('fullSkin');
+  const [rarityFilter, setRarityFilter] = useState<'all' | OutfitRarity>('all');
   const [userXp, setUserXp] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -131,7 +133,9 @@ export default function AvatarWardrobeModal({
     showNotice('Oddiy kundalik kiyimga qaytarildi.');
   };
 
-  const itemsForSlot = OUTFIT_CATALOG.filter((it) => it.slot === activeSlot);
+  const itemsForSlot = OUTFIT_CATALOG.filter(
+    (it) => it.slot === activeSlot && (rarityFilter === 'all' || it.rarity === rarityFilter)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
@@ -205,18 +209,46 @@ export default function AvatarWardrobeModal({
           {/* Right: Slot Tabs + Catalog */}
           <div className="md:col-span-8 flex flex-col space-y-4">
             <div className="flex flex-wrap gap-2">
-              {SLOT_TABS.map((t) => (
+              {SLOT_TABS.map((t) => {
+                const slotCount = OUTFIT_CATALOG.filter((it) => it.slot === t.id).length;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveSlot(t.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                      activeSlot === t.id
+                        ? 'bg-brand-600 text-white'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {t.label} ({slotCount})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'Barchasi' },
+                  { id: 'rare', label: 'Rare' },
+                  { id: 'super-rare', label: 'Super Rare' },
+                  { id: 'epic', label: 'Epic' },
+                  { id: 'mythic', label: 'Mythic' },
+                ] as const
+              ).map((rf) => (
                 <button
-                  key={t.id}
+                  key={rf.id}
                   type="button"
-                  onClick={() => setActiveSlot(t.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    activeSlot === t.id
-                      ? 'bg-brand-600 text-white'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  onClick={() => setRarityFilter(rf.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                    rarityFilter === rf.id
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {t.label}
+                  {rf.label}
                 </button>
               ))}
             </div>
@@ -241,18 +273,21 @@ export default function AvatarWardrobeModal({
                         : 'bg-slate-800/60 border-slate-700'
                     }`}
                   >
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${rarityInfo.color}`}>
                           {rarityInfo.label}
                         </span>
-                        <span
-                          className="w-4 h-4 rounded-full border border-white/30"
-                          style={{ backgroundColor: item.primaryColor }}
-                        />
                       </div>
-                      <h4 className="font-extrabold text-sm text-white">{item.name}</h4>
-                      <p className="text-[11px] text-slate-400 leading-snug">{item.description}</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-xl bg-slate-950/75 border border-slate-700/80 flex items-center justify-center shrink-0 overflow-hidden">
+                          <OutfitItemPreview item={item} size={58} />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-extrabold text-sm text-white leading-tight">{item.name}</h4>
+                          <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{item.description}</p>
+                        </div>
+                      </div>
                     </div>
 
                     {!unlocked && item.requiredPieces > 0 && (
