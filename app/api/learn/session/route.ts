@@ -8,7 +8,7 @@ const XP_PERFECT_BONUS = 10;
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { userId, lessonId, exercisesCompleted, correctCount, totalExercises, duration } = body;
+    const { userId, lessonId, exercisesCompleted, correctCount, totalExercises, duration, totalXpOverride } = body;
 
     if (!userId || !lessonId) {
       return NextResponse.json({ error: 'userId and lessonId are required' }, { status: 400 });
@@ -50,9 +50,10 @@ export async function POST(request: Request) {
       completedAt: new Date().toISOString(),
     };
 
+    const computedServerXp = (currentProgress?.xp || 0) + totalXp;
     const updatedProgress = updateUserLearnProgress(userId, {
       completedLessons,
-      xp: (currentProgress?.xp || 0) + totalXp,
+      xp: Math.max(computedServerXp, Number(totalXpOverride || 0)),
       lastActiveDate: new Date().toISOString(),
     });
 

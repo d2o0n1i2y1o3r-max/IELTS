@@ -21,6 +21,8 @@ import { getStoredUser, UserProfile } from '@/lib/userAuth';
 import MysteryChestModal, { ChestRarity } from '@/components/MysteryChestModal';
 import TopicTheoryModal from '@/components/TopicTheoryModal';
 import GameModeModal from '@/components/GameModeModal';
+import CreatureMascot from '@/components/CreatureMascot';
+import { mergeAndSaveProgress, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
 import { GameMode } from '@/lib/types';
 
 type LevelKey = 'beginner' | 'elementary' | 'intermediate' | 'upper' | 'advanced';
@@ -122,38 +124,14 @@ export default function LearnPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        let storedUser: any = null;
-        let localProgress: any = null;
-
-        if (typeof window !== 'undefined') {
-          try {
-            const rawUser = localStorage.getItem('ielts_user_profile') || localStorage.getItem('registered_user');
-            if (rawUser) storedUser = JSON.parse(rawUser);
-          } catch {}
-
-          try {
-            const rawProg = localStorage.getItem('ielts_learn_progress');
-            if (rawProg) localProgress = JSON.parse(rawProg);
-          } catch {}
-        }
-
+        const storedUser = readStoredUserSafe();
         setUserProfile(storedUser);
 
         const userId = storedUser?.id || 'user-default';
-
-        // 1. Set initial progress immediately from local storage so XP is never 0
-        const initialXp = Math.max(localProgress?.xp || 0, storedUser?.xp || 0);
-        const initialProgress: LearnProgress = {
-          userId,
-          completedLessons: {
-            ...(localProgress?.completedLessons || {}),
-          },
-          xp: initialXp,
-          lastActiveDate: new Date().toISOString(),
-        };
+        const initialProgress = readLocalProgressSafe(userId);
         setProgress(initialProgress);
 
-        // Determine user's initial level
+        // Determine user's initial level cleanly
         let initialLevel: LevelKey = 'beginner';
         if (storedUser && storedUser.overallLevel) {
           const regLvl = storedUser.overallLevel as LevelKey;
@@ -161,12 +139,11 @@ export default function LearnPage() {
             initialLevel = regLvl;
           }
         }
-        // If earned XP allows higher level, sync it
-        const earnedLevel = getLevelFromXP(initialXp).level;
         const regIdx = LEVEL_ORDER.indexOf(initialLevel);
-        const earnedIdx = LEVEL_ORDER.indexOf(earnedLevel);
-        if (earnedIdx > regIdx) {
-          initialLevel = earnedLevel;
+        const baseOffsetXp = LEVEL_TABS[Math.max(0, regIdx)]?.requiredXp || 0;
+        const effectiveRank = getLevelFromXP(Math.max(initialProgress.xp, baseOffsetXp + initialProgress.xp)).level;
+        if (LEVEL_ORDER.indexOf(effectiveRank) > regIdx) {
+          initialLevel = effectiveRank;
         }
         setSelectedLevel(initialLevel);
 
@@ -184,24 +161,8 @@ export default function LearnPage() {
         setUnits(unitsData.units || []);
         setLessons(lessonsData.lessons || []);
 
-        // Merge server and local progress
-        const mergedXp = Math.max(initialXp, progressData?.xp || 0);
-        const mergedProgress: LearnProgress = {
-          userId,
-          completedLessons: {
-            ...(initialProgress.completedLessons || {}),
-            ...(progressData?.completedLessons || {}),
-          },
-          xp: mergedXp,
-          lastActiveDate: new Date().toISOString(),
-        };
-
+        const mergedProgress = mergeAndSaveProgress(progressData, userId);
         setProgress(mergedProgress);
-
-        // Keep local storage synced with best progress
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('ielts_learn_progress', JSON.stringify(mergedProgress));
-        }
       } catch (error) {
         console.error('Error loading learn data:', error);
       } finally {
@@ -213,12 +174,15 @@ export default function LearnPage() {
   }, []);
 
   const currentXp = progress?.xp || 0;
-  const levelInfo = getLevelFromXP(currentXp);
 
-  // User's registered level from auth
+  // User's registered level from auth (e.g. elementary / intermediate)
   const userRegisteredLevel: LevelKey =
     ((userProfile as any)?.overallLevel as LevelKey) || 'beginner';
   const registeredIndex = Math.max(0, LEVEL_ORDER.indexOf(userRegisteredLevel));
+  const registeredBaseXp = LEVEL_TABS[registeredIndex]?.requiredXp || 0;
+  // Combine registered starting level floor with earned XP so rank card reflects true level & promotes cleanly every 1000 XP
+  const effectiveRankXp = Math.max(currentXp, registeredBaseXp + currentXp);
+  const levelInfo = getLevelFromXP(effectiveRankXp);
   const xpLevelIndex = Math.max(0, LEVEL_ORDER.indexOf(levelInfo.level));
   // The maximum level index the user has currently unlocked
   const maxUnlockedLevelIndex = Math.max(registeredIndex, xpLevelIndex);
@@ -267,34 +231,9 @@ export default function LearnPage() {
     setActiveChestId(chestKey);
   };
 
-  const handleClaimChestReward = (xpWon: number, rarity: ChestRarity) => {
-    setProgress((prev) => {
-      const baseProg = prev || {
-        userId: 'user-default',
-        completedLessons: {},
-        xp: 0,
-        lastActiveDate: new Date().toISOString(),
-      };
-      const updatedLessons = { ...(baseProg.completedLessons || {}) };
-      if (activeChestId) {
-        updatedLessons[`chest-${activeChestId}`] = {
-          stars: 3,
-          completedAt: new Date().toISOString(),
-        };
-      }
-      const newXp = baseProg.xp + xpWon;
-      const updated = {
-        ...baseProg,
-        xp: newXp,
-        completedLessons: updatedLessons,
-      };
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('ielts_learn_progress', JSON.stringify(updated));
-      }
-
-      return updated;
-    });
+  const handleClaimChestReward = (_xpWon: number, _rarity: ChestRarity) => {
+    // MysteryChestModal already persisted XP atomically via awardLearnXp — sync state cleanly without double-adding
+    setProgress(readLocalProgressSafe(progress?.userId || 'user-default'));
   };
 
   const handleNodeClick = (lessonId: string, unit: Unit, isUnlocked: boolean) => {
@@ -603,25 +542,19 @@ export default function LearnPage() {
                     <div className="w-3 h-full bg-slate-200/60 dark:bg-slate-800/80 rounded-full" />
                   </div>
 
-                  {/* Mascot: Magical creature cheering near the active node */}
+                  {/* Mascot: Interactive 1:1 creature cheering with emotions near the active node */}
                   <div
-                    className="absolute z-10 transition-all duration-700 pointer-events-none hidden sm:block"
+                    className="absolute z-10 transition-all duration-700 hidden sm:block"
                     style={{
                       top: `${Math.max(10, activeStepIndex * 82)}px`,
-                      left: PATH_OFFSETS[activeStepIndex] > 0 ? '12%' : '68%',
+                      left: PATH_OFFSETS[activeStepIndex] > 0 ? '10%' : '66%',
                     }}
                   >
-                    <div className="flex flex-col items-center animate-bounce">
-                      <img
-                        src="/mascot-creature.png"
-                        alt="IELTS AI Maskot"
-                        className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-[0_10px_20px_rgba(139,92,246,0.45)] select-none"
-                        draggable={false}
-                      />
-                      <span className="mt-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500 text-white shadow-xs">
-                        Davom et! 🚀
-                      </span>
-                    </div>
+                    <CreatureMascot
+                      xp={currentXp}
+                      completedCount={steps.filter((s) => s.stars > 0).length}
+                      warningMessage={lockToast}
+                    />
                   </div>
 
                   {/* Render 10 Serpentine Nodes */}

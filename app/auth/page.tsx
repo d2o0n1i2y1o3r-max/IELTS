@@ -165,6 +165,30 @@ export default function AuthPage() {
     const profile = loadProfile();
     if (profile && !isRegisterMode) {
       setExistingProfile(profile);
+      // Sync already-registered profile to server so it always appears in Admin Panel
+      const profEmail =
+        (profile.email as string) ||
+        `${String(profile.name || profile.nickname || 'user').toLowerCase().replace(/\s+/g, '')}@ieltsprep.uz`;
+      const profName = String(profile.name || profile.nickname || '').trim();
+      if (profName.length >= 2 && !profile.isDemo) {
+        fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            id: profile.id,
+            name: profName,
+            email: profEmail,
+            overallLevel: profile.overallLevel,
+            targetBand: profile.targetBand,
+            goal: profile.goal,
+            weeklyGoalMinutes: profile.weeklyGoalMinutes,
+            xp: profile.xp,
+            plan: profile.plan,
+            activeModel: profile.activeModel,
+          }),
+        }).catch(() => {});
+      }
     } else {
       setStep(1);
     }
@@ -194,12 +218,23 @@ export default function AuthPage() {
     if (step < 10) {
       setStep(step + 1);
     } else {
-      // Step 10 finished -> Save profile and go to completion step 11
+      // Step 10 finished -> Preserve existing id/xp when editing so XP never resets to 0
+      let bestXp = Number((existingProfile as any)?.xp || 0);
+      try {
+        const lpRaw = localStorage.getItem('ielts_learn_progress');
+        if (lpRaw) {
+          const lp = JSON.parse(lpRaw);
+          bestXp = Math.max(bestXp, Number(lp?.xp || 0));
+        }
+      } catch {}
+
       const profile = {
-        id: `user-${Date.now()}`,
+        id: (existingProfile as any)?.id || `user-${Date.now()}`,
         name: nickname.trim(),
         nickname: nickname.trim(),
-        email: `${nickname.trim().toLowerCase().replace(/\s+/g, '')}@ieltsprep.uz`,
+        email:
+          (existingProfile as any)?.email ||
+          `${nickname.trim().toLowerCase().replace(/\s+/g, '')}@ieltsprep.uz`,
         overallLevel,
         targetBand,
         goal,
@@ -211,11 +246,12 @@ export default function AuthPage() {
         },
         examTimeline,
         weeklyGoalMinutes: weeklyGoal,
-        createdAt: new Date().toISOString(),
-        xp: 0,
-        streak: 1,
+        createdAt: (existingProfile as any)?.createdAt || new Date().toISOString(),
+        xp: bestXp,
+        streak: Number((existingProfile as any)?.streak || 1),
         isDemo: false,
-        plan: 'free',
+        plan: (existingProfile as any)?.plan || 'free',
+        activeModel: (existingProfile as any)?.activeModel || 'gemini',
       };
 
       saveProfile(profile);
@@ -223,12 +259,24 @@ export default function AuthPage() {
       setEditMode(false);
       setStep(11);
 
-      // Async sync to server
+      // Async sync to server (including level, targetBand, goal & xp for Admin Panel)
       try {
         fetch('/api/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: profile.name, email: profile.email }),
+          keepalive: true,
+          body: JSON.stringify({
+            id: profile.id,
+            name: profile.name,
+            email: profile.email,
+            overallLevel: profile.overallLevel,
+            targetBand: profile.targetBand,
+            goal: profile.goal,
+            weeklyGoalMinutes: profile.weeklyGoalMinutes,
+            xp: profile.xp,
+            plan: profile.plan,
+            activeModel: profile.activeModel,
+          }),
         }).catch(() => {});
       } catch {}
     }

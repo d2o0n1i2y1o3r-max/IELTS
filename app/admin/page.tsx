@@ -51,8 +51,40 @@ export default function AdminPage() {
     }
   }, []);
 
-  const fetchAdminData = async () => {
+  const fetchAdminData = async (skipLocalSync = false) => {
     try {
+      // Ensure local registered user (if any on this browser) is synced to server store
+      if (!skipLocalSync && typeof window !== 'undefined') {
+        try {
+          const rawProf = localStorage.getItem('ielts_user_profile') || localStorage.getItem('registered_user');
+          if (rawProf) {
+            const p = JSON.parse(rawProf);
+            const pName = String(p?.name || p?.nickname || '').trim();
+            const pEmail =
+              p?.email ||
+              (pName ? `${pName.toLowerCase().replace(/\s+/g, '')}@ieltsprep.uz` : '');
+            if (pName.length >= 2 && pEmail && !p?.isDemo) {
+              await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  id: p.id,
+                  name: pName,
+                  email: pEmail,
+                  overallLevel: p.overallLevel,
+                  targetBand: p.targetBand,
+                  goal: p.goal,
+                  weeklyGoalMinutes: p.weeklyGoalMinutes,
+                  xp: p.xp,
+                  plan: p.plan,
+                  activeModel: p.activeModel,
+                }),
+              }).catch(() => {});
+            }
+          }
+        } catch {}
+      }
+
       const res = await fetch('/api/admin/data');
       if (res.ok) {
         const data = await res.json();
@@ -127,7 +159,20 @@ export default function AdminPage() {
       });
       if (res.ok) {
         setUsers((prev) => prev.filter((u) => u.id !== user.id));
-        await fetchAdminData();
+        // Prevent auto-resync if admin just deleted the profile currently cached in this browser
+        if (typeof window !== 'undefined') {
+          try {
+            const rawProf = localStorage.getItem('ielts_user_profile');
+            if (rawProf) {
+              const p = JSON.parse(rawProf);
+              if (p?.id === user.id || (p?.email && p.email.toLowerCase() === String(user.email || '').toLowerCase())) {
+                localStorage.removeItem('ielts_user_profile');
+                window.dispatchEvent(new Event('ielts_auth_changed'));
+              }
+            }
+          } catch {}
+        }
+        await fetchAdminData(true);
         if (selectedUserDetail?.id === user.id) {
           setSelectedUserDetail(null);
         }
@@ -238,7 +283,7 @@ export default function AdminPage() {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={fetchAdminData}
+            onClick={() => fetchAdminData()}
             className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-xs font-semibold"
           >
             <RefreshCw className="w-4 h-4" />
@@ -599,12 +644,23 @@ export default function AdminPage() {
                     </div>
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
                       <span className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                        <Cpu className="w-3 h-3" /> Faol AI Model
+                        <Cpu className="w-3 h-3" /> Faol AI Model & XP
                       </span>
                       <p className="text-xs font-bold uppercase text-purple-600 dark:text-purple-400">
-                        {selectedUserDetail.activeModel || 'gemini'}
+                        {selectedUserDetail.activeModel || 'gemini'} • {selectedUserDetail.xp || 0} XP
                       </p>
                     </div>
+                    {(selectedUserDetail.overallLevel || selectedUserDetail.targetBand || selectedUserDetail.goal) && (
+                      <div className="sm:col-span-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                        <span className="text-[11px] font-bold uppercase text-slate-400">O'quv profili</span>
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Daraja: <span className="font-bold uppercase">{selectedUserDetail.overallLevel || '—'}</span> •
+                          Maqsad Band: <span className="font-bold">{selectedUserDetail.targetBand || '—'}</span> •
+                          Kunlik maqsad: <span className="font-bold">{selectedUserDetail.weeklyGoalMinutes || '—'} daq</span> •
+                          Yo'nalish: <span className="font-bold">{selectedUserDetail.goal || '—'}</span>
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">

@@ -1,8 +1,10 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { Question, SpeakingSession, PracticeSession, WritingPrompt, ReadingPassage, ListeningPassage, FullTestSession, User, LearnProgress, LearnSession, Unit, Lesson } from './types';
 
 const dataDir = path.join(process.cwd(), 'data');
+const tmpDir = path.join(os.tmpdir(), 'ieltsprep-data');
 const questionsPath = path.join(dataDir, 'questions.json');
 const writingPromptsPath = path.join(dataDir, 'writing-prompts.json');
 const readingPassagesPath = path.join(dataDir, 'reading-passages.json');
@@ -11,6 +13,9 @@ const historyPath = path.join(dataDir, 'history.json');
 const usersPath = path.join(dataDir, 'users.json');
 const learnProgressPath = path.join(dataDir, 'learn-progress.json');
 const learnSessionsPath = path.join(dataDir, 'learn-sessions.json');
+const tmpUsersPath = path.join(os.tmpdir(), 'ieltsprep-users.json');
+const tmpLearnProgressPath = path.join(tmpDir, 'learn-progress.json');
+const tmpLearnSessionsPath = path.join(tmpDir, 'learn-sessions.json');
 const learnUnitsPath = path.join(dataDir, 'learn/units.json');
 const learnLessonsPath = path.join(dataDir, 'learn/lessons.json');
 
@@ -111,6 +116,14 @@ export function deleteSessionFromHistory(id: string): (PracticeSession | FullTes
 
 export function getUsersData(): User[] {
   try {
+    if (fs.existsSync(tmpUsersPath)) {
+      const tmpStat = fs.statSync(tmpUsersPath).mtimeMs;
+      const localStat = fs.existsSync(usersPath) ? fs.statSync(usersPath).mtimeMs : 0;
+      if (tmpStat >= localStat) {
+        const parsed = JSON.parse(fs.readFileSync(tmpUsersPath, 'utf8'));
+        return parsed.users || [];
+      }
+    }
     if (!fs.existsSync(usersPath)) {
       return [];
     }
@@ -128,42 +141,60 @@ export function findUserByEmail(email: string): User | undefined {
 }
 
 export function saveUser(user: User): User {
-  try {
-    const existing = getUsersData();
-    const updated = [...existing, user];
+  const existing = getUsersData();
+  const updated = [...existing, user];
+  const payload = JSON.stringify({ users: updated }, null, 2);
+  let saved = false;
 
+  try {
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
+    fs.writeFileSync(usersPath, payload, 'utf8');
+    saved = true;
+  } catch {}
 
-    fs.writeFileSync(usersPath, JSON.stringify({ users: updated }, null, 2), 'utf8');
-    return user;
+  try {
+    fs.writeFileSync(tmpUsersPath, payload, 'utf8');
+    saved = true;
   } catch (err) {
-    throw new Error(`Foydalanuvchini saqlashda xato: ${err}`);
+    if (!saved) {
+      throw new Error(`Foydalanuvchini saqlashda xato: ${err}`);
+    }
   }
+  return user;
 }
 
 export function updateUser(userId: string, updates: Partial<User>): User {
+  const users = getUsersData();
+  const userIndex = users.findIndex((u) => u.id === userId);
+
+  if (userIndex === -1) {
+    throw new Error('Foydalanuvchi topilmadi');
+  }
+
+  const updatedUser = { ...users[userIndex], ...updates };
+  users[userIndex] = updatedUser;
+  const payload = JSON.stringify({ users }, null, 2);
+  let saved = false;
+
   try {
-    const users = getUsersData();
-    const userIndex = users.findIndex((u) => u.id === userId);
-
-    if (userIndex === -1) {
-      throw new Error('Foydalanuvchi topilmadi');
-    }
-
-    const updatedUser = { ...users[userIndex], ...updates };
-    users[userIndex] = updatedUser;
-
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
+    fs.writeFileSync(usersPath, payload, 'utf8');
+    saved = true;
+  } catch {}
 
-    fs.writeFileSync(usersPath, JSON.stringify({ users }, null, 2), 'utf8');
-    return updatedUser;
+  try {
+    fs.writeFileSync(tmpUsersPath, payload, 'utf8');
+    saved = true;
   } catch (err) {
-    throw new Error(`Foydalanuvchini yangilashda xato: ${err}`);
+    if (!saved) {
+      throw new Error(`Foydalanuvchini yangilashda xato: ${err}`);
+    }
   }
+  return updatedUser;
 }
 
 // ─── Learn Mode Functions ───
@@ -217,6 +248,14 @@ export function getLearnLessonsData(): Lesson[] {
 
 export function getLearnProgressData(): LearnProgress[] {
   try {
+    if (fs.existsSync(tmpLearnProgressPath)) {
+      const tmpStat = fs.statSync(tmpLearnProgressPath).mtimeMs;
+      const localStat = fs.existsSync(learnProgressPath) ? fs.statSync(learnProgressPath).mtimeMs : 0;
+      if (tmpStat >= localStat) {
+        const parsed = JSON.parse(fs.readFileSync(tmpLearnProgressPath, 'utf8'));
+        return parsed.progress || [];
+      }
+    }
     if (!fs.existsSync(learnProgressPath)) {
       return [];
     }
@@ -229,20 +268,28 @@ export function getLearnProgressData(): LearnProgress[] {
 }
 
 export function saveLearnProgress(progress: LearnProgress[]): LearnProgress[] {
+  const payload = JSON.stringify({ progress }, null, 2);
   try {
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
-
-    fs.writeFileSync(learnProgressPath, JSON.stringify({ progress }, null, 2), 'utf8');
-    return progress;
-  } catch {
-    return getLearnProgressData();
-  }
+    fs.writeFileSync(learnProgressPath, payload, 'utf8');
+  } catch {}
+  try {
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    }
+    fs.writeFileSync(tmpLearnProgressPath, payload, 'utf8');
+  } catch {}
+  return progress;
 }
 
 export function getLearnSessionsData(): LearnSession[] {
   try {
+    if (fs.existsSync(tmpLearnSessionsPath)) {
+      const parsed = JSON.parse(fs.readFileSync(tmpLearnSessionsPath, 'utf8'));
+      return parsed.sessions || [];
+    }
     if (!fs.existsSync(learnSessionsPath)) {
       return [];
     }
@@ -255,19 +302,22 @@ export function getLearnSessionsData(): LearnSession[] {
 }
 
 export function saveLearnSession(session: LearnSession): LearnSession[] {
+  const existing = getLearnSessionsData();
+  const updated = [session, ...existing];
+  const payload = JSON.stringify({ sessions: updated }, null, 2);
   try {
-    const existing = getLearnSessionsData();
-    const updated = [session, ...existing];
-
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
-
-    fs.writeFileSync(learnSessionsPath, JSON.stringify({ sessions: updated }, null, 2), 'utf8');
-    return updated;
-  } catch {
-    return getLearnSessionsData();
-  }
+    fs.writeFileSync(learnSessionsPath, payload, 'utf8');
+  } catch {}
+  try {
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    }
+    fs.writeFileSync(tmpLearnSessionsPath, payload, 'utf8');
+  } catch {}
+  return updated;
 }
 
 export function getUserLearnProgress(userId: string): LearnProgress | null {

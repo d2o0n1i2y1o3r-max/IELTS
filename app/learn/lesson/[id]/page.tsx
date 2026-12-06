@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { Lesson, Exercise, LearnProgress, GameMode, GAME_MODES } from '@/lib/types';
+import { awardLearnXp, mergeAndSaveProgress, readLocalProgressSafe } from '@/lib/learn-xp';
 import { ArrowRight, CheckCircle, AlertCircle, Loader2, BookOpen, Crown, Gem, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -109,6 +110,8 @@ export default function LessonPlayerPage() {
   const [startTime, setStartTime] = useState(Date.now());
   const [showTheoryModal, setShowTheoryModal] = useState(false);
   const [resultsMap, setResultsMap] = useState<Record<string, boolean>>({});
+  const [earnedSessionXp, setEarnedSessionXp] = useState(0);
+  const [lastXpDelta, setLastXpDelta] = useState(0);
 
   useEffect(() => {
     async function loadData() {
@@ -130,12 +133,7 @@ export default function LessonPlayerPage() {
         const effectiveUserId = userData?.id || 'user-default';
 
         // Set fallback progress immediately so user is never blocked
-        const defaultProg: LearnProgress = localProgress || {
-          userId: effectiveUserId,
-          completedLessons: {},
-          xp: userData?.xp || 0,
-          lastActiveDate: new Date().toISOString(),
-        };
+        const defaultProg = readLocalProgressSafe(effectiveUserId);
         setProgress(defaultProg);
 
         const [lessonsRes, progressRes] = await Promise.all([
@@ -194,17 +192,8 @@ export default function LessonPlayerPage() {
           exercises: orderedPool.slice(0, Math.max(targetCount, Math.min(5, orderedPool.length))),
         };
 
-        // Merge server and local progress
-        const mergedXp = Math.max(defaultProg.xp || 0, progressData?.xp || 0);
-        const mergedProg: LearnProgress = {
-          userId: effectiveUserId,
-          completedLessons: {
-            ...(defaultProg.completedLessons || {}),
-            ...(progressData?.completedLessons || {}),
-          },
-          xp: mergedXp,
-          lastActiveDate: new Date().toISOString(),
-        };
+        // Merge server and local progress without losing higher XP
+        const mergedProg = mergeAndSaveProgress(progressData, effectiveUserId);
 
         setLesson(configuredLesson);
         setProgress(mergedProg);
@@ -240,11 +229,30 @@ export default function LessonPlayerPage() {
     addExerciseResult(currentExercise.id, correct);
     markExerciseSeen(currentExercise);
 
+    // Award XP immediately per correct answer so XP visibly increases on every question!
+    const perQuestionXp = correct ? Math.round(5 * gameMode.multiplier) : 1;
+    setLastXpDelta(perQuestionXp);
+    setEarnedSessionXp((prev) => prev + perQuestionXp);
+    const updatedProg = awardLearnXp(perQuestionXp, undefined, progress?.userId || 'user-default');
+    setProgress(updatedProg);
+
+    // Best-effort live server XP sync
+    fetch('/api/learn/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        userId: updatedProg.userId,
+        updates: { xp: updatedProg.xp, lastActiveDate: updatedProg.lastActiveDate },
+      }),
+    }).catch(() => {});
+
     setSubmitting(false);
   };
 
   const handleContinue = () => {
     setShowFeedback(false);
+    setLastXpDelta(0);
 
     if (currentExerciseIndex < (lesson?.exercises.length || 0) - 1) {
       setCurrentExerciseIndex(currentExerciseIndex + 1);
@@ -259,79 +267,53 @@ export default function LessonPlayerPage() {
 
     // Calculate correct answers
     const totalExercises = lesson.exercises.length;
-    const answeredCount = Object.keys(resultsMap).length;
     const correctCount = Object.values(resultsMap).filter(Boolean).length;
-    // Guaranteed at least 1 correct for completing lesson
     const effectiveCorrect = Math.max(1, correctCount);
     const duration = Math.floor((Date.now() - startTime) / 1000);
 
     const isPerfect = effectiveCorrect >= totalExercises;
-    const baseEarned = effectiveCorrect * 5 + (isPerfect ? 10 : 0);
-    // Multiply XP according to Game Mode (1.0x Normal, 1.5x Gold, 2.0x Diamond)
-    const earnedXp = Math.round(baseEarned * gameMode.multiplier);
+    const bonusXp = isPerfect ? Math.round(10 * gameMode.multiplier) : Math.round(5 * gameMode.multiplier);
+    const totalSessionEarned = earnedSessionXp + bonusXp;
 
     const accuracy = effectiveCorrect / totalExercises;
     let stars = 1;
     if (accuracy >= 0.8) stars = 2;
     if (accuracy >= 0.95) stars = 3;
 
-    // 1. Direct LocalStorage Save (Guaranteed persistence on Vercel & Client)
-    let currentXp = 0;
-    try {
-      let localProg: any = null;
-      const progRaw = localStorage.getItem('ielts_learn_progress');
-      if (progRaw) {
-        localProg = JSON.parse(progRaw);
-      }
+    // 1. Direct Atomic LocalStorage Save (Guaranteed persistence on Vercel & Client)
+    const finalProg = awardLearnXp(
+      bonusXp,
+      {
+        [lesson.id]: {
+          stars,
+          completedAt: new Date().toISOString(),
+        },
+      },
+      progress?.userId || 'user-default'
+    );
+    const currentXp = finalProg.xp;
 
-      const userId = progress?.userId || 'user-default';
-      const baseProg = localProg || {
-        userId,
-        completedLessons: {},
-        xp: 0,
-        lastActiveDate: new Date().toISOString(),
-      };
-
-      currentXp = (baseProg.xp || 0) + earnedXp;
-      baseProg.xp = currentXp;
-      baseProg.completedLessons[lesson.id] = {
-        stars,
-        completedAt: new Date().toISOString(),
-      };
-
-      localStorage.setItem('ielts_learn_progress', JSON.stringify(baseProg));
-
-      // Also sync into ielts_user_profile
-      const profRaw = localStorage.getItem('ielts_user_profile');
-      if (profRaw) {
-        const prof = JSON.parse(profRaw);
-        prof.xp = currentXp;
-        localStorage.setItem('ielts_user_profile', JSON.stringify(prof));
-        window.dispatchEvent(new Event('ielts_auth_changed'));
-      }
-    } catch (err) {
-      console.warn('LocalStorage save error:', err);
-    }
-
-    // 2. Async Server Sync
+    // 2. Async Server Sync (keepalive so navigation doesn't cancel request)
     try {
       fetch('/api/learn/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
         body: JSON.stringify({
-          userId: progress?.userId || 'user-default',
+          userId: finalProg.userId,
           lessonId: lesson.id,
           exercisesCompleted: lesson.exercises.map((e) => e.id),
           correctCount: effectiveCorrect,
           totalExercises,
           duration,
+          totalXpOverride: currentXp,
         }),
       }).catch((e) => console.warn('Server session sync error:', e));
     } catch {}
 
     // 3. Navigate to complete screen with earned XP and new total XP
     router.push(
-      `/learn/complete?lessonId=${lesson.id}&stars=${stars}&xpEarned=${earnedXp}&totalXp=${currentXp}&mode=${gameMode.id}`
+      `/learn/complete?lessonId=${lesson.id}&stars=${stars}&xpEarned=${totalSessionEarned}&totalXp=${currentXp}&mode=${gameMode.id}`
     );
   };
 
@@ -401,6 +383,9 @@ export default function LessonPlayerPage() {
             <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">
               {currentExerciseIndex + 1} / {lesson.exercises.length}
             </span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold">
+              ⚡ {progress?.xp || 0} XP
+            </span>
           </div>
 
           {/* Theory Guidebook Button */}
@@ -450,9 +435,16 @@ export default function LessonPlayerPage() {
                   <AlertCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1">
-                  <p className={`font-semibold ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
-                    {isCorrect ? t('learn.correct') : t('learn.incorrect')}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`font-semibold ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
+                      {isCorrect ? t('learn.correct') : t('learn.incorrect')}
+                    </p>
+                    {lastXpDelta > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black">
+                        +{lastXpDelta} XP
+                      </span>
+                    )}
+                  </div>
                   {!isCorrect && (
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
                       {t('learn.correct_answer')}: {currentExercise?.correctAnswer}

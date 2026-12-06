@@ -228,7 +228,13 @@ export interface User {
   name: string;
   email: string;
   createdAt: string;
-  // passwordHash va boshqa maydonlar keyinchalik qo'shilishi mumkin
+  overallLevel?: string;
+  targetBand?: string;
+  goal?: string;
+  weeklyGoalMinutes?: number;
+  xp?: number;
+  plan?: string;
+  activeModel?: string;
 }
 
 // ─── Learn Mode Types ───
