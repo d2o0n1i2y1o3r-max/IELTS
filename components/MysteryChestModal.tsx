@@ -1,11 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Trophy, X, Zap, Crown, Flame, Puzzle } from 'lucide-react';
+import { Sparkles, Trophy, X, Zap, Crown, Flame, Puzzle, Star } from 'lucide-react';
 import { awardLearnXp, readStoredUserSafe } from '@/lib/learn-xp';
 import { addPuzzlePiecesFromChest, OutfitItem } from '@/lib/gamification';
 
-export type ChestRarity = 'rare' | 'super-rare' | 'mythic' | 'legendary';
+export type ChestRarity =
+  | 'rare'
+  | 'super-rare'
+  | 'epic'
+  | 'mythic'
+  | 'legendary'
+  | 'ultra-legendary';
 
 interface MysteryChestModalProps {
   isOpen: boolean;
@@ -20,57 +26,109 @@ interface RarityConfig {
   title: string;
   xp: number;
   badgeColor: string;
+  chestBg: string;
+  lidBg: string;
   glowColor: string;
   borderColor: string;
+  progressBg: string;
   icon: any;
   textColor: string;
-  dropRateText: string;
+  pillBg: string;
 }
+
+const RARITY_ORDER: ChestRarity[] = [
+  'rare',
+  'super-rare',
+  'epic',
+  'mythic',
+  'legendary',
+  'ultra-legendary',
+];
 
 const RARITY_CONFIGS: Record<ChestRarity, RarityConfig> = {
   rare: {
     name: 'Rare',
-    title: "Noyob Sovg'a (Rare)",
+    title: "Yashil Noyob Sovg'a (Rare)",
     xp: 25,
     badgeColor: 'bg-emerald-500',
-    glowColor: 'shadow-emerald-500/50',
-    borderColor: 'border-emerald-500',
+    chestBg: 'from-emerald-500 via-emerald-600 to-green-800',
+    lidBg: 'bg-emerald-400/90 border-emerald-900',
+    glowColor: 'shadow-emerald-500/60',
+    borderColor: 'border-emerald-400',
+    progressBg: 'from-emerald-500 to-green-400',
     icon: Sparkles,
-    textColor: 'text-emerald-500',
-    dropRateText: 'Oddiy noyoblik (50%)',
+    textColor: 'text-emerald-400',
+    pillBg: 'bg-emerald-500 text-slate-950',
   },
   'super-rare': {
     name: 'Super Rare',
-    title: "Juda Noyob Sovg'a (Super Rare)",
+    title: "Ko'k Super Noyob Sovg'a (Super Rare)",
     xp: 50,
     badgeColor: 'bg-blue-500',
-    glowColor: 'shadow-blue-500/50',
-    borderColor: 'border-blue-500',
+    chestBg: 'from-blue-500 via-blue-600 to-indigo-800',
+    lidBg: 'bg-sky-400/90 border-blue-900',
+    glowColor: 'shadow-blue-500/60',
+    borderColor: 'border-blue-400',
+    progressBg: 'from-blue-500 to-sky-400',
     icon: Zap,
-    textColor: 'text-blue-500',
-    dropRateText: 'Katta sovg\'a (30%)',
+    textColor: 'text-blue-400',
+    pillBg: 'bg-blue-500 text-white',
+  },
+  epic: {
+    name: 'Epic',
+    title: "Pushti Epik Sovg'a (Epic)",
+    xp: 85,
+    badgeColor: 'bg-pink-500',
+    chestBg: 'from-pink-500 via-rose-500 to-fuchsia-800',
+    lidBg: 'bg-pink-300/90 border-pink-900',
+    glowColor: 'shadow-pink-500/60',
+    borderColor: 'border-pink-400',
+    progressBg: 'from-pink-500 to-rose-400',
+    icon: Star,
+    textColor: 'text-pink-400',
+    pillBg: 'bg-pink-500 text-white',
   },
   mythic: {
     name: 'Mythic',
-    title: "Afsonaviy Sovg'a (Mythic)",
-    xp: 100,
-    badgeColor: 'bg-purple-600',
-    glowColor: 'shadow-purple-500/60',
-    borderColor: 'border-purple-500',
+    title: "Qizil Mifik Sovg'a (Mythic)",
+    xp: 140,
+    badgeColor: 'bg-red-600',
+    chestBg: 'from-red-500 via-red-600 to-rose-900',
+    lidBg: 'bg-red-400/90 border-red-950',
+    glowColor: 'shadow-red-500/70',
+    borderColor: 'border-red-400',
+    progressBg: 'from-red-600 to-orange-500',
     icon: Flame,
-    textColor: 'text-purple-400',
-    dropRateText: 'Kam uchraydigan (15%)',
+    textColor: 'text-red-400',
+    pillBg: 'bg-red-600 text-white',
   },
   legendary: {
     name: 'Legendary',
-    title: "Tarixiy Sovg'a (Legendary)",
-    xp: 200,
-    badgeColor: 'bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600',
-    glowColor: 'shadow-amber-500/80',
-    borderColor: 'border-amber-400',
+    title: "Sariq Afsonaviy Sovg'a (Legendary)",
+    xp: 230,
+    badgeColor: 'bg-yellow-400',
+    chestBg: 'from-yellow-400 via-amber-500 to-yellow-700',
+    lidBg: 'bg-yellow-300/95 border-amber-800',
+    glowColor: 'shadow-yellow-400/80',
+    borderColor: 'border-yellow-300',
+    progressBg: 'from-yellow-400 to-amber-500',
     icon: Crown,
-    textColor: 'text-amber-400',
-    dropRateText: 'Ultra noyob (5%)',
+    textColor: 'text-yellow-300',
+    pillBg: 'bg-yellow-400 text-slate-950',
+  },
+  'ultra-legendary': {
+    name: 'Ultra Legendary',
+    title: "Kamalak Ultra Afsonaviy Sovg'a (Ultra Legendary)",
+    xp: 400,
+    badgeColor: 'bg-gradient-to-r from-rose-500 via-yellow-400 via-emerald-400 via-cyan-400 to-fuchsia-500',
+    chestBg: 'from-rose-500 via-amber-400 via-emerald-400 via-cyan-400 to-violet-600',
+    lidBg: 'bg-gradient-to-r from-pink-400 via-yellow-300 to-cyan-300 border-violet-900',
+    glowColor: 'shadow-cyan-400/80',
+    borderColor: 'border-cyan-300 ring-2 ring-fuchsia-400/70',
+    progressBg: 'from-rose-500 via-yellow-400 via-emerald-400 to-violet-500',
+    icon: Crown,
+    textColor: 'text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-yellow-300 via-emerald-300 to-cyan-300',
+    pillBg: 'bg-gradient-to-r from-rose-500 via-yellow-400 via-emerald-400 to-violet-500 text-slate-950',
   },
 };
 
@@ -81,7 +139,8 @@ export default function MysteryChestModal({
   onClaim,
   userId = 'user-default',
 }: MysteryChestModalProps) {
-  const [hitsRemaining, setHitsRemaining] = useState(4);
+  const [tapCount, setTapCount] = useState(0);
+  const [burstTarget, setBurstTarget] = useState(6);
   const [shaking, setShaking] = useState(false);
   const [isOpened, setIsOpened] = useState(false);
   const [rarity, setRarity] = useState<ChestRarity>('rare');
@@ -95,23 +154,13 @@ export default function MysteryChestModal({
 
   useEffect(() => {
     if (isOpen) {
-      setHitsRemaining(4);
+      setTapCount(0);
+      setBurstTarget(5 + Math.floor(Math.random() * 5)); // Opens randomly after 5..9 Brawl Stars taps!
+      setRarity('rare'); // Always starts at Rare (Green) and upgrades per tap!
       setIsOpened(false);
       setShaking(false);
       setClaiming(false);
       setPuzzleDrop(null);
-
-      // Roll rarity
-      const rand = Math.random() * 100;
-      if (rand < 5) {
-        setRarity('legendary'); // 5%
-      } else if (rand < 20) {
-        setRarity('mythic'); // 15%
-      } else if (rand < 50) {
-        setRarity('super-rare'); // 30%
-      } else {
-        setRarity('rare'); // 50%
-      }
     }
   }, [isOpen, chestId]);
 
@@ -127,15 +176,15 @@ export default function MysteryChestModal({
 
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.14);
 
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.28, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + 0.15);
+      osc.stop(ctx.currentTime + 0.14);
     } catch {}
   };
 
@@ -144,41 +193,52 @@ export default function MysteryChestModal({
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
-      const notes = [261.63, 329.63, 392.0, 523.25]; // C4, E4, G4, C5
+      const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
 
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.1);
-        gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.1 + 0.3);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.09 + 0.3);
 
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.1);
-        osc.stop(ctx.currentTime + idx * 0.1 + 0.3);
+        osc.start(ctx.currentTime + idx * 0.09);
+        osc.stop(ctx.currentTime + idx * 0.09 + 0.3);
       });
     } catch {}
   };
 
   const handleHit = () => {
-    if (hitsRemaining <= 0 || isOpened) return;
+    if (isOpened) return;
 
-    const nextHits = hitsRemaining - 1;
-    setHitsRemaining(nextHits);
+    const nextTap = tapCount + 1;
+    setTapCount(nextTap);
 
-    // Vibration / Shake
     setShaking(true);
-    setTimeout(() => setShaking(false), 250);
+    setTimeout(() => setShaking(false), 220);
 
-    if (nextHits > 0) {
-      playHitSound(120 + (4 - nextHits) * 60);
-    } else {
-      // 4th hit: Burst open & drop Uzbek Outfit Puzzle Pieces!
+    // Brawl Stars Starr Drop style: each tap can upgrade rarity up to Ultra Legendary!
+    const currentIdx = RARITY_ORDER.indexOf(rarity);
+    let nextRarity = rarity;
+    if (currentIdx < RARITY_ORDER.length - 1) {
+      // High upgrade chance at lower tiers, thrilling rarer jumps at top tiers
+      const upgradeChance =
+        currentIdx === 0 ? 0.65 : currentIdx === 1 ? 0.52 : currentIdx === 2 ? 0.44 : currentIdx === 3 ? 0.36 : 0.3;
+      if (Math.random() < upgradeChance) {
+        nextRarity = RARITY_ORDER[currentIdx + 1];
+        setRarity(nextRarity);
+      }
+    }
+
+    if (nextTap >= burstTarget) {
       setIsOpened(true);
-      setPuzzleDrop(addPuzzlePiecesFromChest(rarity));
+      setPuzzleDrop(addPuzzlePiecesFromChest(nextRarity));
       playVictoryFanfare();
+    } else {
+      playHitSound(140 + nextTap * 55 + RARITY_ORDER.indexOf(nextRarity) * 40);
     }
   };
 
@@ -190,7 +250,6 @@ export default function MysteryChestModal({
     const storedUser = readStoredUserSafe();
     const effectiveUserId = storedUser?.id || userId || 'user-default';
 
-    // 1. Atomically award XP without resetting higher XP
     awardLearnXp(
       config.xp,
       chestId
@@ -204,7 +263,6 @@ export default function MysteryChestModal({
       effectiveUserId
     );
 
-    // 2. Sync to Server
     try {
       await fetch('/api/learn/chest', {
         method: 'POST',
@@ -234,36 +292,51 @@ export default function MysteryChestModal({
         <button
           onClick={onClose}
           type="button"
-          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition z-20"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Ambient Glow */}
+        {/* Ambient Glow matching live Brawl-Stars-style rarity color */}
         <div
-          className={`absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none transition-all duration-500 ${
-            isOpened ? currentConfig.badgeColor : 'bg-amber-500'
-          }`}
+          className={`absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full blur-3xl opacity-40 pointer-events-none transition-all duration-500 ${currentConfig.badgeColor}`}
         />
 
         {!isOpened ? (
-          <div className="space-y-6">
+          <div className="space-y-5 relative z-10">
             {/* Title */}
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
                 <Trophy className="w-3.5 h-3.5" />
-                Sehrli Sovg'a Sandig'i
+                Sehrli Sovg&apos;a Sandig&apos;i
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-white">
-                Sandiqni ochish uchun 4 marta bosing!
+                Ochilgunicha bosing!
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Har bir zarba sandiqni yorib boradi va ichidagi noyob XP sovg'asini ochadi.
-              </p>
+
+              {/* Rarity Progression Pills (Rare -> Super Rare -> Epic -> Mythic -> Legendary -> Ultra Legendary) */}
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                {RARITY_ORDER.map((r) => {
+                  const cfg = RARITY_CONFIGS[r];
+                  const active = rarity === r;
+                  return (
+                    <span
+                      key={r}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide transition-all ${
+                        active
+                          ? `${cfg.pillBg} scale-110 shadow-lg ring-2 ring-white/70`
+                          : 'bg-slate-800/80 text-slate-500 border border-slate-700/70'
+                      }`}
+                    >
+                      {cfg.name}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Interactive Chest Graphic */}
-            <div className="py-4 flex flex-col items-center justify-center">
+            {/* Interactive Chest Graphic colored by live rarity */}
+            <div className="py-3 flex flex-col items-center justify-center">
               <button
                 type="button"
                 onClick={handleHit}
@@ -271,37 +344,38 @@ export default function MysteryChestModal({
                   shaking ? 'animate-bounce scale-105' : 'hover:scale-105'
                 }`}
               >
-                {/* 3D Chest Visual */}
-                <div className="w-44 h-40 bg-gradient-to-b from-amber-500 via-amber-600 to-amber-800 rounded-2xl border-4 border-amber-300 shadow-2xl shadow-amber-500/30 flex flex-col justify-between p-3 relative overflow-hidden">
+                <div
+                  className={`w-44 h-40 bg-gradient-to-b ${currentConfig.chestBg} rounded-2xl border-4 ${currentConfig.borderColor} shadow-2xl ${currentConfig.glowColor} flex flex-col justify-between p-3 relative overflow-hidden transition-all duration-300`}
+                >
                   {/* Metal bands */}
-                  <div className="absolute inset-y-0 left-6 w-3 bg-amber-900/60 border-x border-amber-300/40" />
-                  <div className="absolute inset-y-0 right-6 w-3 bg-amber-900/60 border-x border-amber-300/40" />
+                  <div className="absolute inset-y-0 left-6 w-3 bg-black/25 border-x border-white/25" />
+                  <div className="absolute inset-y-0 right-6 w-3 bg-black/25 border-x border-white/25" />
 
                   {/* Chest Lid Rim */}
-                  <div className="w-full h-8 bg-amber-400/80 rounded-lg border-b-2 border-amber-800 shadow-inner flex items-center justify-center">
-                    <div className="w-6 h-6 rounded-full bg-amber-200 border-2 border-amber-700 flex items-center justify-center">
-                      <div className="w-2 h-2 rounded-full bg-amber-800" />
+                  <div className={`w-full h-8 rounded-lg border-b-2 shadow-inner flex items-center justify-center ${currentConfig.lidBg}`}>
+                    <div className="w-6 h-6 rounded-full bg-white/90 border-2 border-slate-900 flex items-center justify-center">
+                      <RarityIcon className="w-3.5 h-3.5 text-slate-900" />
                     </div>
                   </div>
 
-                  {/* Cracks Overlay depending on hits */}
-                  {hitsRemaining <= 3 && (
+                  {/* Dynamic Cracks */}
+                  {tapCount >= 1 && (
                     <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                      <svg className="w-full h-full stroke-amber-200 fill-none" viewBox="0 0 100 100">
+                      <svg className="w-full h-full stroke-white/80 fill-none" viewBox="0 0 100 100">
                         <path d="M 30,30 L 45,55 L 40,75" strokeWidth="2.5" strokeDasharray="2,1" />
                       </svg>
                     </div>
                   )}
 
-                  {hitsRemaining <= 2 && (
+                  {tapCount >= 3 && (
                     <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                      <svg className="w-full h-full stroke-yellow-100 fill-none" viewBox="0 0 100 100">
+                      <svg className="w-full h-full stroke-white fill-none" viewBox="0 0 100 100">
                         <path d="M 70,25 L 55,50 L 65,80" strokeWidth="3" />
                       </svg>
                     </div>
                   )}
 
-                  {hitsRemaining === 1 && (
+                  {tapCount >= 4 && (
                     <div className="absolute inset-0 pointer-events-none flex items-center justify-center animate-pulse">
                       <svg className="w-full h-full stroke-white fill-none" viewBox="0 0 100 100">
                         <path d="M 50,20 L 50,85 M 20,50 L 80,50" strokeWidth="3.5" />
@@ -309,53 +383,48 @@ export default function MysteryChestModal({
                     </div>
                   )}
 
-                  {/* Lock badge */}
-                  <div className="w-10 h-10 mx-auto rounded-xl bg-amber-300 border-2 border-amber-800 flex items-center justify-center shadow-md">
-                    <span className="text-sm font-black text-amber-900">{hitsRemaining}</span>
+                  {/* Current Rarity Pill on Chest */}
+                  <div className={`px-3 py-1 mx-auto rounded-xl shadow-md text-[11px] font-black uppercase ${currentConfig.pillBg}`}>
+                    {currentConfig.name}
                   </div>
                 </div>
 
-                {/* Tap hint text */}
-                <div className="mt-4 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-500 text-slate-900 font-extrabold text-xs shadow-lg shadow-amber-500/40 animate-pulse">
-                  👆 Sandiq ustiga bosing! ({hitsRemaining}/4)
+                <div className={`mt-4 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-black text-xs shadow-lg animate-pulse ${currentConfig.pillBg}`}>
+                  👆 Bosing! Daraja ko‘tarilishi mumkin ({tapCount} zarba)
                 </div>
               </button>
             </div>
 
-            {/* Hits Progress Bar */}
+            {/* Brawl Stars style open-ended power bar */}
             <div className="space-y-1.5">
               <div className="flex justify-between text-[11px] font-bold text-slate-400">
-                <span>Zarbalar: {4 - hitsRemaining} / 4</span>
-                <span>
-                  {hitsRemaining === 1
-                    ? 'Oxirgi kuchli zarba!'
-                    : `Yana ${hitsRemaining} ta qoldi`}
-                </span>
+                <span>Hozirgi daraja: <strong className="text-white">{currentConfig.name}</strong></span>
+                <span>Vaqti kelganda ochiladi ⚡</span>
               </div>
               <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
                 <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"
-                  style={{ width: `${((4 - hitsRemaining) / 4) * 100}%` }}
+                  className={`h-full bg-gradient-to-r ${currentConfig.progressBg} rounded-full transition-all duration-300`}
+                  style={{ width: `${Math.min(96, Math.max(12, Math.round((tapCount / burstTarget) * 100)))}%` }}
                 />
               </div>
             </div>
           </div>
         ) : (
           /* Burst Open Reward Screen */
-          <div className="space-y-6 animate-in zoom-in-90 duration-300">
+          <div className="space-y-6 animate-in zoom-in-90 duration-300 relative z-10">
             <div>
               <div
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white text-xs font-black uppercase tracking-wider mb-2 shadow-lg ${currentConfig.badgeColor}`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 shadow-lg ${currentConfig.pillBg}`}
               >
                 <RarityIcon className="w-4 h-4" />
-                {currentConfig.name} Sovg'a!
+                {currentConfig.name} Sovg&apos;a!
               </div>
 
               <h2 className="text-2xl sm:text-3xl font-black text-white">
                 TABRIKLAYMIZ! 🎉
               </h2>
               <p className="text-xs text-slate-400 mt-1">
-                Sandiq ochildi! Sizga quyidagi sovrin tushdi:
+                Sandiq {tapCount} ta zarbada ochildi! Sizga quyidagi sovrin tushdi:
               </p>
             </div>
 
@@ -364,7 +433,7 @@ export default function MysteryChestModal({
               className={`p-6 rounded-3xl bg-slate-800/80 border-2 ${currentConfig.borderColor} shadow-2xl ${currentConfig.glowColor} space-y-3 relative overflow-hidden`}
             >
               <div className="w-20 h-20 mx-auto rounded-3xl bg-slate-900 border-2 border-white/10 flex items-center justify-center shadow-inner">
-                <RarityIcon className={`w-10 h-10 ${currentConfig.textColor} animate-pulse`} />
+                <RarityIcon className={`w-10 h-10 ${rarity === 'ultra-legendary' ? 'text-yellow-300' : currentConfig.textColor} animate-pulse`} />
               </div>
 
               <div>
@@ -373,9 +442,6 @@ export default function MysteryChestModal({
                 </div>
                 <div className="text-sm font-bold text-white mt-1">
                   {currentConfig.title}
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  {currentConfig.dropRateText}
                 </div>
               </div>
 
@@ -402,7 +468,7 @@ export default function MysteryChestModal({
               type="button"
               onClick={handleClaimReward}
               disabled={claiming}
-              className={`w-full py-4 rounded-2xl font-black text-sm text-white shadow-xl transition-all transform active:scale-95 ${currentConfig.badgeColor} hover:brightness-110 flex items-center justify-center gap-2`}
+              className={`w-full py-4 rounded-2xl font-black text-sm shadow-xl transition-all transform active:scale-95 ${currentConfig.pillBg} hover:brightness-110 flex items-center justify-center gap-2`}
             >
               {claiming ? (
                 <span>Saqlanmoqda...</span>

@@ -31,29 +31,29 @@ interface MazeGateQuiz {
 
 const MAZE_LEVELS = [
   {
-    name: '1-Bosqich: IELTS So‘z Labirinti (Oson)',
+    name: '1-Bosqich: 5+ Kalitli IELTS Labirinti (Oson)',
     grid: [
-      'S..#....C',
+      'S..#C..K.',
       '##.#.##.#',
-      '...G....#',
-      '.###.##.#',
-      '.C...#G..',
-      '###.##.##',
-      '..G....#.',
+      'K.......C',
+      '.###.###.',
+      '.C.K#K...',
+      '###.#.##.',
+      '..K...K#.',
       '.#####.#.',
-      '.....C..E',
+      '....C...E',
     ],
   },
   {
     name: '2-Bosqich: Akademik Labirint (O‘rta)',
     grid: [
-      'S.#...C.#',
+      'S.#..C.K.',
       '.##.#.#.#',
-      '....G.#..',
+      'K...K.#..',
       '###.#.###',
-      'C...#..G.',
+      'C..K#..K.',
       '.####.##.',
-      '..G...#..',
+      '..K...K..',
       '.##.###.#',
       '....C...E',
     ],
@@ -61,15 +61,15 @@ const MAZE_LEVELS = [
   {
     name: '3-Bosqich: Band 9.0 Labirint (Qiyin)',
     grid: [
-      'S..#..C.#',
+      'S..#..K.#',
       '.#.#.##.#',
-      '.G...#..G',
+      'K....#..K',
       '.###.#.##',
-      '...C.#...',
+      '..K..#.C.',
       '##.#.###.',
-      '.G.#...C.',
+      '.K.#...K.',
       '.#.###.##',
-      '...G....E',
+      '...K....E',
     ],
   },
 ];
@@ -104,6 +104,18 @@ const GATE_QUESTIONS: MazeGateQuiz[] = [
     options: ['In conclusion,', 'At last time,', 'Finishly,', 'On the end,'],
     answer: 'In conclusion,',
     explain: 'Akademik xulosa uchun "In conclusion," yoki "To conclude," ishlatiladi.',
+  },
+  {
+    question: '"Exacerbate" so‘zining ma‘nosi nima?',
+    options: ['Yanada og‘irlashtirmoq', 'Yaxshilamoq', 'Tuzatmoq', 'Tekshirmoq'],
+    answer: 'Yanada og‘irlashtirmoq',
+    explain: 'Exacerbate the problem = muammoni yanada kuchaytirmoq.',
+  },
+  {
+    question: 'Task 1 grafik tasvirida "keskin o‘sish" qanday aytiladi?',
+    options: ['a sharp surge', 'a gentle sleep', 'a slow bottom', 'a flat walk'],
+    answer: 'a sharp surge',
+    explain: 'A sharp surge / dramatic rise = keskin o‘sish.',
   },
 ];
 
@@ -226,9 +238,14 @@ export default function GamesPage() {
       if (cell === '#') return;
 
       const key = `${nr}-${nc}`;
-      if (cell === 'G' && !openedGates.includes(key)) {
-        const quiz = GATE_QUESTIONS[(nr + nc + mazeLevelIdx) % GATE_QUESTIONS.length];
+      if (cell === 'K' && !openedGates.includes(key)) {
+        const quiz = GATE_QUESTIONS[(nr * 3 + nc + mazeLevelIdx + openedGates.length) % GATE_QUESTIONS.length];
         setPendingGate({ r: nr, c: nc, quiz });
+        return;
+      }
+
+      if (cell === 'E' && openedGates.length < 5) {
+        showToast(`🔒 Chiqish eshigi yopiq! Avval testlarni yechib kamida 5 ta kalit oling (${openedGates.length}/5).`);
         return;
       }
 
@@ -243,7 +260,7 @@ export default function GamesPage() {
       if (cell === 'E') {
         setMazeWon(true);
         grantXp(50);
-        showToast('🏆 Labirintdan chiqdingiz! +50 XP!');
+        showToast('🏆 Barcha kalitlar bilan labirintdan chiqdingiz! +50 XP!');
       }
     },
     [pendingGate, mazeWon, playerPos, currentMaze, openedGates, mazeLevelIdx, collectedCoins, grantXp]
@@ -406,9 +423,20 @@ export default function GamesPage() {
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white">{currentMaze.name}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Yo‘l tugmalari yoki klaviatura strelkalari bilan yuring. 🔒 eshiklarni IELTS savoliga to‘g‘ri javob berib oching!
+              <h2 className="text-lg font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+                <span>{currentMaze.name}</span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-black ${
+                    openedGates.length >= 5
+                      ? 'bg-emerald-500/20 text-emerald-500'
+                      : 'bg-amber-500/20 text-amber-500'
+                  }`}
+                >
+                  🗝️ Kalitlar: {openedGates.length} / 5 {openedGates.length >= 5 ? '(Chiqish ochiq!)' : ''}
+                </span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                🗝️ Kalit joyiga boring va testni yechib kalit oling. Chiqish eshigini ochish uchun kamida 5 ta kalit kerak!
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -447,8 +475,9 @@ export default function GamesPage() {
                   row.split('').map((cell, c) => {
                     const isPlayer = playerPos.r === r && playerPos.c === c;
                     const key = `${r}-${c}`;
-                    const gateOpen = cell === 'G' && openedGates.includes(key);
+                    const keyTaken = cell === 'K' && openedGates.includes(key);
                     const coinTaken = cell === 'C' && collectedCoins.includes(key);
+                    const exitUnlocked = cell === 'E' && openedGates.length >= 5;
 
                     return (
                       <div
@@ -459,18 +488,22 @@ export default function GamesPage() {
                             : cell === '#'
                             ? 'bg-slate-800 border border-slate-700'
                             : cell === 'E'
-                            ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300'
-                            : cell === 'G' && !gateOpen
-                            ? 'bg-rose-500/25 border border-rose-500/60'
+                            ? exitUnlocked
+                              ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300 animate-pulse'
+                              : 'bg-rose-900/40 border border-rose-500/60 text-rose-300'
+                            : cell === 'K' && !keyTaken
+                            ? 'bg-amber-500/25 border border-amber-400/70'
                             : 'bg-slate-900/90 border border-slate-800/60'
                         }`}
                       >
                         {isPlayer
                           ? '🧑‍🎓'
                           : cell === 'E'
-                          ? '🏆'
-                          : cell === 'G' && !gateOpen
-                          ? '🔒'
+                          ? exitUnlocked
+                            ? '🏆'
+                            : '🚪'
+                          : cell === 'K' && !keyTaken
+                          ? '🗝️'
                           : cell === 'C' && !coinTaken
                           ? '🪙'
                           : ''}
@@ -501,9 +534,9 @@ export default function GamesPage() {
                   </button>
                 </div>
               ) : pendingGate ? (
-                <div className="p-4 rounded-2xl bg-rose-500/10 border-2 border-rose-500/40 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black text-rose-500 uppercase">
-                    <Lock className="w-4 h-4" /> Qulflangan Darvoza Savoli (+15 XP)
+                <div className="p-4 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-black text-amber-500 uppercase">
+                    <Lock className="w-4 h-4" /> Kalit olish testi (+1 🗝️ · +15 XP)
                   </div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">{pendingGate.quiz.question}</p>
                   <div className="grid grid-cols-1 gap-2">
@@ -514,13 +547,14 @@ export default function GamesPage() {
                         onClick={() => {
                           if (opt === pendingGate.quiz.answer) {
                             const k = `${pendingGate.r}-${pendingGate.c}`;
+                            const nextCount = openedGates.length + 1;
                             setOpenedGates((prev) => [...prev, k]);
                             setPlayerPos({ r: pendingGate.r, c: pendingGate.c });
                             setPendingGate(null);
                             grantXp(15);
-                            showToast(`🔓 Eshik ochildi! +15 XP · ${pendingGate.quiz.explain}`);
+                            showToast(`🗝️ Kalit olindi (${nextCount}/5)! +15 XP · ${pendingGate.quiz.explain}`);
                           } else {
-                            showToast('❌ Noto‘g‘ri! Yana urinib ko‘ring.');
+                            showToast('❌ Noto‘g‘ri! Kalit olish uchun to‘g‘ri javobni tanlang.');
                           }
                         }}
                         className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-brand-500 hover:text-white border border-slate-200 dark:border-slate-700 text-left text-xs font-bold transition cursor-pointer"
@@ -568,7 +602,7 @@ export default function GamesPage() {
                     </div>
                   </div>
                   <div className="text-[11px] text-slate-400 text-center">
-                    🪙 Tangalar: +5 XP · 🔒 Darvozalar: +15 XP · 🏆 Finish: +50 XP
+                    🗝️ Test yechib kalit oling (5/5) · 🪙 +5 XP · 🏆 Finish: +50 XP
                   </div>
                 </div>
               )}

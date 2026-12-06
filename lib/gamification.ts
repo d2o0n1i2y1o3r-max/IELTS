@@ -1102,7 +1102,13 @@ export function addPuzzlePiecesFromChest(chestRarity: string): {
   if (locked.length === 0) return null;
 
   const piecesToGive =
-    chestRarity === 'legendary' ? 3 : chestRarity === 'mythic' ? 2 : chestRarity === 'super-rare' ? 2 : 1;
+    chestRarity === 'ultra-legendary'
+      ? 4
+      : chestRarity === 'legendary'
+      ? 3
+      : chestRarity === 'mythic' || chestRarity === 'epic'
+      ? 2
+      : 1;
   const pick = locked[Math.floor(Math.random() * locked.length)];
   const prev = state.puzzlePieces[pick.id] || 0;
   const nextCount = Math.min(pick.requiredPieces, prev + piecesToGive);
