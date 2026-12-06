@@ -144,9 +144,49 @@ const DAILY_TIMES = [
 ];
 
 // ─── Storage helpers ──────────────────────────────────────────────────────────
+const SAVED_ACCOUNTS_KEY = 'ielts_saved_accounts';
+
+function isBlockedLocalAccount(u: Record<string, unknown> | null | undefined): boolean {
+  if (!u) return false;
+  const id = String(u.id || '').toLowerCase();
+  const email = String(u.email || '').toLowerCase();
+  const name = String(u.name || u.nickname || '').toLowerCase().replace(/['‘’`ʻʼ"]/g, '');
+  return id === 'user-dilshod-01' || email === 'dilgan0819@gmail.com' || (name.includes('dilshod') && name.includes('ganiboyev'));
+}
+
+function rememberAccountInHistory(profile: Record<string, unknown>) {
+  if (typeof window === 'undefined' || !profile || profile.isDemo || isBlockedLocalAccount(profile)) return;
+  try {
+    const raw = localStorage.getItem(SAVED_ACCOUNTS_KEY);
+    const list: Record<string, unknown>[] = raw ? JSON.parse(raw) : [];
+    const pid = String(profile.id || '');
+    const pemail = String(profile.email || '').toLowerCase();
+    const filtered = list.filter(
+      (a) =>
+        !isBlockedLocalAccount(a) &&
+        String(a.id || '') !== pid &&
+        (!pemail || String(a.email || '').toLowerCase() !== pemail)
+    );
+    const next = [profile, ...filtered].slice(0, 5);
+    localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+function loadSavedAccounts(): Record<string, unknown>[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SAVED_ACCOUNTS_KEY);
+    const list: Record<string, unknown>[] = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((a) => !isBlockedLocalAccount(a) && !a.isDemo) : [];
+  } catch {
+    return [];
+  }
+}
+
 function saveProfile(profile: Record<string, unknown>) {
   if (typeof window !== 'undefined') {
     localStorage.setItem('ielts_user_profile', JSON.stringify(profile));
+    rememberAccountInHistory(profile);
     window.dispatchEvent(new Event('ielts_auth_changed'));
   }
 }
@@ -187,6 +227,11 @@ export default function AuthPage() {
   const [adminPassword, setAdminPassword] = useState('');
   const [adminError, setAdminError] = useState<string | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState<Record<string, unknown>[]>([]);
+  const [recoverQuery, setRecoverQuery] = useState('');
+  const [recoverOpen, setRecoverOpen] = useState(false);
+  const [recoverError, setRecoverError] = useState<string | null>(null);
+  const [recoverLoading, setRecoverLoading] = useState(false);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
     energy: 20,
     isUnlimited: false,
@@ -220,6 +265,11 @@ export default function AuthPage() {
       (window.location.search.includes('register') || window.location.search.includes('mode=new'));
 
     const profile = loadProfile();
+    if (profile) {
+      rememberAccountInHistory(profile);
+    }
+    setSavedAccounts(loadSavedAccounts());
+
     if (profile && !isRegisterMode) {
       setExistingProfile(profile);
       // Sync already-registered profile to server so it always appears in Admin Panel
@@ -369,13 +419,65 @@ export default function AuthPage() {
   const handleLogout = () => {
     if (confirm("Hisobingizdan chiqmoqchimisiz?")) {
       if (typeof window !== 'undefined') {
+        if (existingProfile) rememberAccountInHistory(existingProfile);
         localStorage.removeItem('ielts_user_profile');
         localStorage.removeItem('ieltsprep_admin_session');
         window.dispatchEvent(new Event('ielts_auth_changed'));
       }
+      setSavedAccounts(loadSavedAccounts());
       setExistingProfile(null);
       setEditMode(false);
       setStep(1);
+    }
+  };
+
+  const handleEnterPreviousAccount = (acct: Record<string, unknown>) => {
+    const isAdminAcct =
+      Boolean(acct.isAdmin) ||
+      String(acct.id || '') === 'user-doniyor-admin' ||
+      String(acct.email || '').toLowerCase() === 'd2o0n1i2y1o3r@gmail.com';
+    if (isAdminAcct) {
+      setAdminOpen(true);
+      setAdminEmail(String(acct.email || ''));
+      setAdminError('Admin hisobi uchun parolni kiriting');
+      return;
+    }
+    saveProfile(acct);
+    setExistingProfile(acct);
+    setEditMode(false);
+    setStep(0);
+  };
+
+  const handleServerRecoverAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoverError(null);
+    setRecoverLoading(true);
+    try {
+      const res = await fetch('/api/auth/recover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: recoverQuery.trim() }),
+      });
+      const data = await res.json();
+      if (data.requiresAdminPassword) {
+        setAdminOpen(true);
+        setAdminEmail(data.email || '');
+        setAdminError(data.error);
+        setRecoverOpen(false);
+        return;
+      }
+      if (!res.ok || !data.user) {
+        setRecoverError(data.error || 'Akkaunt topilmadi');
+        return;
+      }
+      saveProfile(data.user);
+      setExistingProfile(data.user);
+      setEditMode(false);
+      setStep(0);
+    } catch {
+      setRecoverError('Tarmoq xatosi');
+    } finally {
+      setRecoverLoading(false);
     }
   };
 
@@ -430,6 +532,8 @@ export default function AuthPage() {
   };
 
   const handleStartFresh = () => {
+    if (existingProfile) rememberAccountInHistory(existingProfile);
+    setSavedAccounts(loadSavedAccounts());
     setNickname('');
     setOverallLevel(null);
     setTargetBand(null);
@@ -830,6 +934,82 @@ export default function AuthPage() {
               className="w-full px-5 py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-lg font-semibold focus:outline-none focus:border-brand-500 dark:focus:border-brand-400 transition"
             />
             <p className="text-xs text-slate-400 text-right">{nickname.length}/25 belgi</p>
+          </div>
+
+          {/* Oldingi akkauntga kirish (if previously signed in on this device or saved on server) */}
+          <div className="rounded-2xl border border-brand-500/35 bg-brand-500/5 dark:bg-slate-900/90 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-brand-600 dark:text-brand-400">
+                <User className="w-4 h-4" />
+                Oldingi akkauntga kirish
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoverOpen((v) => !v);
+                  setRecoverError(null);
+                }}
+                className="text-[11px] font-bold text-slate-500 hover:text-brand-500 cursor-pointer"
+              >
+                {recoverOpen ? 'Yopish ▲' : 'Ism / Email bilan izlash ▼'}
+              </button>
+            </div>
+
+            {savedAccounts.length > 0 && (
+              <div className="space-y-2">
+                {savedAccounts.map((acct) => {
+                  const aName = String(acct.nickname || acct.name || 'Foydalanuvchi');
+                  const aXp = Number(acct.xp || 0);
+                  return (
+                    <button
+                      key={String(acct.id || aName)}
+                      type="button"
+                      onClick={() => handleEnterPreviousAccount(acct)}
+                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:border-brand-500 border border-slate-200 dark:border-slate-700 text-left transition cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                          {aName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {(acct.email as string) || 'Avvalgi hisob'} · {aXp.toLocaleString()} XP
+                        </div>
+                      </div>
+                      <span className="px-3 py-1.5 rounded-lg bg-brand-500 text-white text-xs font-black shrink-0">
+                        Kirish →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {recoverOpen && (
+              <form onSubmit={handleServerRecoverAccount} className="space-y-2.5 pt-2 border-t border-brand-500/20">
+                {recoverError && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-bold text-rose-500">
+                    {recoverError}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={recoverQuery}
+                    onChange={(e) => setRecoverQuery(e.target.value)}
+                    placeholder="Oldingi ism yoki email..."
+                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-brand-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={recoverLoading}
+                    className="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    {recoverLoading ? '...' : 'Kirish'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {/* Admin Login directly under name input */}
