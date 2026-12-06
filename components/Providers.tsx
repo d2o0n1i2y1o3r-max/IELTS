@@ -31,13 +31,22 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }
 
       // Check registration status
+      const isPublicUnlockedRoute =
+        pathname === '/' ||
+        pathname === '/auth' ||
+        pathname.startsWith('/admin') ||
+        pathname.startsWith('/games') ||
+        pathname.startsWith('/tools') ||
+        pathname.startsWith('/guide');
+
       const checkAuth = () => {
         const profile = localStorage.getItem('ielts_user_profile');
-        const hasUser = Boolean(profile);
+        const adminSess = localStorage.getItem('ieltsprep_admin_session');
+        const hasUser = Boolean(profile || adminSess);
         setIsAuthorized(hasUser);
 
-        // If not registered and attempting to access protected page
-        if (!hasUser && pathname !== '/auth' && !pathname.startsWith('/admin')) {
+        // Only guard member-only routes; O'yinlar (/games), Vositalar (/tools), Qo'llanma (/guide), / and /auth stay unlocked
+        if (!hasUser && !isPublicUnlockedRoute) {
           router.replace('/auth');
         }
       };
@@ -48,8 +57,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     }
   }, [setTheme, setLanguage, pathname, router]);
 
+  const isPublicUnlockedRoute =
+    pathname === '/' ||
+    pathname === '/auth' ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/games') ||
+    pathname.startsWith('/tools') ||
+    pathname.startsWith('/guide');
+
   // Protected route gate
-  if (mounted && pathname !== '/auth' && !pathname.startsWith('/admin') && isAuthorized === false) {
+  if (mounted && !isPublicUnlockedRoute && isAuthorized === false) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
         <div className="text-center space-y-3">

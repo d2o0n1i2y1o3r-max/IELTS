@@ -342,6 +342,12 @@ export default function GamesPage() {
             <Zap className="w-4 h-4" /> {xp.toLocaleString()} XP
           </span>
           <Link
+            href="/"
+            className="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold transition"
+          >
+            Bosh sahifa
+          </Link>
+          <Link
             href="/tools"
             className="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold transition"
           >
@@ -352,6 +358,12 @@ export default function GamesPage() {
             className="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-extrabold transition"
           >
             Qo&apos;llanma
+          </Link>
+          <Link
+            href="/auth"
+            className="px-4 py-2 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-extrabold transition"
+          >
+            Kirish / Profil
           </Link>
         </div>
       </div>
