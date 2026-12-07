@@ -1,6 +1,6 @@
 'use client';
 
-import { grantPlanUnlimitedEnergy } from './gamification';
+import { grantPlanUnlimitedEnergy, switchActiveUserStorage } from './gamification';
 
 export type UserPlan = 'demo' | 'free' | 'pro' | 'pro_yearly' | 'plus';
 export type AIModelType = 'gemini' | 'claude' | 'chatgpt' | 'claude_opus';
@@ -106,8 +106,14 @@ export function getStoredUser(): UserProfile | null {
 export function saveStoredUser(user: UserProfile | null): void {
   if (typeof window === 'undefined') return;
   if (!user) {
+    switchActiveUserStorage(null, false);
     localStorage.removeItem(STORAGE_KEY);
   } else {
+    const isAdmin =
+      Boolean((user as unknown as Record<string, unknown>).isAdmin) ||
+      user.id === 'user-doniyor-admin' ||
+      String(user.email || '').toLowerCase() === 'd2o0n1i2y1o3r@gmail.com';
+    switchActiveUserStorage(user.id, isAdmin);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
   }
   window.dispatchEvent(new Event('ielts_auth_changed'));

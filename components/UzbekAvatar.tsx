@@ -21,7 +21,118 @@ function resolvePiece(id: string | null | undefined, fallbackId: string): Outfit
 function HeadwearSvg({ item }: { item: OutfitItem }) {
   if (item.id === 'default-head-none') return null;
 
-  if (item.id === 'head-oq-salla' || item.name.includes('Salla')) {
+  const theme = item.animeTheme;
+  if (theme) {
+    if (theme === 'gojo') {
+      return (
+        <g>
+          {/* White spiky hair */}
+          <path d="M68 42 L73 16 L84 26 L94 11 L104 24 L115 12 L123 27 L132 19 L131 42 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
+          {/* Black blindfold */}
+          <rect x="72" y="42" width="56" height="14" rx="4" fill="#0F172A" />
+          <path d="M74 47 L126 47" stroke="#38BDF8" strokeWidth="1" opacity="0.5" />
+        </g>
+      );
+    }
+    if (theme === 'sukuna') {
+      return (
+        <g>
+          <path d="M71 42 L78 18 L89 27 L100 13 L111 27 L122 18 L129 42 Z" fill="#FDA4AF" stroke="#E11D48" strokeWidth="1.2" />
+          {/* Forehead & cheek markings */}
+          <path d="M90 34 Q100 40 110 34" stroke="#1E1B4B" strokeWidth="2.2" fill="none" />
+          <line x1="100" y1="31" x2="100" y2="41" stroke="#1E1B4B" strokeWidth="2" />
+          <path d="M78 55 L84 57 M116 57 L122 55" stroke="#1E1B4B" strokeWidth="1.8" />
+        </g>
+      );
+    }
+    if (theme === 'itadori') {
+      return (
+        <g>
+          <path d="M72 44 C71 22, 85 15, 100 16 C115 15, 129 22, 128 44 L120 33 L110 38 L100 31 L90 38 L80 33 Z" fill="#FB7185" />
+        </g>
+      );
+    }
+    if (theme === 'megumi') {
+      return (
+        <g>
+          <path d="M67 44 L70 19 L82 28 L91 12 L100 24 L110 12 L118 28 L130 19 L133 44 Z" fill="#0F172A" stroke="#38BDF8" strokeWidth="1" />
+        </g>
+      );
+    }
+    if (theme === 'nanami') {
+      return (
+        <g>
+          <path d="M72 44 C72 22, 86 18, 100 18 C114 18, 128 22, 128 44 C122 31, 110 29, 100 31 C90 29, 78 31, 72 44 Z" fill="#FACC15" />
+          <circle cx="87" cy="51" r="6.2" fill="#38BDF8" fillOpacity="0.25" stroke="#F59E0B" strokeWidth="2" />
+          <circle cx="113" cy="51" r="6.2" fill="#38BDF8" fillOpacity="0.25" stroke="#F59E0B" strokeWidth="2" />
+          <line x1="93" y1="51" x2="107" y2="51" stroke="#F59E0B" strokeWidth="1.8" />
+        </g>
+      );
+    }
+    if (theme === 'maki') {
+      return (
+        <g>
+          <path d="M72 46 C71 24, 85 18, 100 18 C115 18, 129 24, 128 46 Z" fill="#14532D" />
+          <circle cx="100" cy="14" r="7" fill="#14532D" />
+          <rect x="80" y="46" width="14" height="9" rx="3" fill="#FFFFFF" fillOpacity="0.2" stroke="#EF4444" strokeWidth="1.8" />
+          <rect x="106" y="46" width="14" height="9" rx="3" fill="#FFFFFF" fillOpacity="0.2" stroke="#EF4444" strokeWidth="1.8" />
+          <line x1="94" y1="50" x2="106" y2="50" stroke="#EF4444" strokeWidth="1.8" />
+        </g>
+      );
+    }
+    if (theme === 'inumaki') {
+      return (
+        <g>
+          <path d="M72 44 C72 23, 86 17, 100 17 C114 17, 128 23, 128 44 Z" fill="#E2E8F0" />
+          {/* High collar mask */}
+          <path d="M73 59 L127 59 L124 81 L76 81 Z" fill="#1E293B" stroke="#8B5CF6" strokeWidth="1.5" />
+          <line x1="100" y1="60" x2="100" y2="80" stroke="#94A3B8" strokeWidth="1.8" strokeDasharray="2 2" />
+        </g>
+      );
+    }
+    if (theme === 'geto') {
+      return (
+        <g>
+          <path d="M72 46 C71 24, 85 19, 100 19 C115 19, 129 24, 128 46 Z" fill="#0F172A" />
+          <circle cx="100" cy="14" r="8" fill="#0F172A" />
+          <circle cx="70" cy="56" r="3" fill="#F59E0B" />
+          <circle cx="130" cy="56" r="3" fill="#F59E0B" />
+        </g>
+      );
+    }
+    if (theme === 'choso') {
+      return (
+        <g>
+          <path d="M71 45 C70 23, 85 18, 100 18 C115 18, 130 23, 129 45 Z" fill="#1E1B4B" />
+          <circle cx="76" cy="24" r="5" fill="#1E1B4B" />
+          <circle cx="124" cy="24" r="5" fill="#1E1B4B" />
+          <rect x="85" y="51" width="30" height="4.5" rx="2" fill="#991B1B" />
+        </g>
+      );
+    }
+    if (theme === 'toji') {
+      return (
+        <g>
+          <path d="M72 44 C72 22, 85 18, 100 18 C115 18, 128 22, 128 44 L120 34 L104 37 L92 33 L78 36 Z" fill="#0F172A" />
+          <line x1="109" y1="60" x2="120" y2="66" stroke="#9F1239" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+    }
+    // nobara / yuta / todo / hakari generic JJK hair
+    return (
+      <g>
+        <path
+          d="M71 44 L76 20 L88 26 L100 15 L112 26 L124 20 L129 44 C122 33, 112 31, 100 32 C88 31, 78 33, 71 44 Z"
+          fill={item.primaryColor}
+          stroke={item.secondaryColor}
+          strokeWidth="1.5"
+        />
+        {item.accentColor && <circle cx="100" cy="22" r="2.8" fill={item.accentColor} />}
+      </g>
+    );
+  }
+
+  if (item.id.includes('salla') || item.name.includes('Salla')) {
     return (
       <g>
         <ellipse cx="100" cy="24" rx="31" ry="14" fill={item.primaryColor} stroke="#CBD5E1" strokeWidth="1.5" />
@@ -31,11 +142,11 @@ function HeadwearSvg({ item }: { item: OutfitItem }) {
     );
   }
 
-  if (item.id === 'head-oltin-telpak' || item.name.includes('Telpak')) {
+  if (item.id.includes('chugurma') || item.name.includes('Chugurma') || item.id.includes('telpak') || item.name.includes('Telpak')) {
     return (
       <g>
-        <path d="M71 33 C71 14, 129 14, 129 33 Z" fill={item.primaryColor} stroke={item.secondaryColor} strokeWidth="2.5" />
-        <rect x="70" y="28" width="60" height="7" rx="3" fill={item.secondaryColor} />
+        <path d="M68 35 C68 10, 132 10, 132 35 Z" fill={item.primaryColor} stroke={item.secondaryColor} strokeWidth="2.5" />
+        <rect x="68" y="28" width="64" height="7" rx="3" fill={item.secondaryColor} />
         <circle cx="100" cy="20" r="4" fill={item.accentColor} />
       </g>
     );

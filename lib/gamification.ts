@@ -14,7 +14,9 @@ export interface OutfitItem {
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
-  pattern?: 'atlas' | 'zardozi' | 'chust' | 'beqasam' | 'plain';
+  pattern?: 'atlas' | 'zardozi' | 'chust' | 'beqasam' | 'plain' | 'jujutsu';
+  collection?: 'everyday' | 'uzbek' | 'jujutsu';
+  animeTheme?: string;
   includes?: {
     head?: string;
     top?: string;
@@ -76,6 +78,7 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
     secondaryColor: '#334155',
     accentColor: '#94A3B8',
     pattern: 'plain',
+    collection: 'everyday',
   },
   {
     id: 'default-top-tee',
@@ -89,6 +92,7 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
     secondaryColor: '#CBD5E1',
     accentColor: '#64748B',
     pattern: 'plain',
+    collection: 'everyday',
   },
   {
     id: 'default-bottom-jeans',
@@ -102,6 +106,7 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
     secondaryColor: '#1E293B',
     accentColor: '#94A3B8',
     pattern: 'plain',
+    collection: 'everyday',
   },
   {
     id: 'default-shoes-sneakers',
@@ -115,498 +120,562 @@ export const OUTFIT_CATALOG: OutfitItem[] = [
     secondaryColor: '#F8FAFC',
     accentColor: '#94A3B8',
     pattern: 'plain',
-  },
-
-  // FULL SKINS (To'liq skin — boshidan oyog'igacha!)
-  {
-    id: 'skin-chust-yaktak',
-    name: 'Chust Do‘ppi & Oq Yaktak',
-    slot: 'fullSkin',
-    rarity: 'rare',
-    xpCost: 600,
-    requiredPieces: 9,
-    description: 'Klassik Chust do‘ppisi, oq yaktak, qora belbog‘ va mahsi to‘plami.',
-    primaryColor: '#F8FAFC',
-    secondaryColor: '#0F172A',
-    accentColor: '#E2E8F0',
-    pattern: 'chust',
-    includes: {
-      head: 'head-chust-doppi',
-      top: 'top-oq-yaktak',
-      bottom: 'bottom-oq-ishton',
-      shoes: 'shoes-qora-mahsi',
-    },
-  },
-  {
-    id: 'skin-xon-atlas',
-    name: 'Marg‘ilon Xon-Atlas To‘plami',
-    slot: 'fullSkin',
-    rarity: 'rare',
-    xpCost: 750,
-    requiredPieces: 9,
-    description: 'Marg‘ilon ipak Xon-Atlas ko‘ylagi, atlas do‘ppi va naqshli kovush.',
-    primaryColor: '#EC4899',
-    secondaryColor: '#F59E0B',
-    accentColor: '#06B6D4',
-    pattern: 'atlas',
-    includes: {
-      head: 'head-atlas-doppi',
-      top: 'top-atlas-koylak',
-      bottom: 'bottom-atlas-shim',
-      shoes: 'shoes-qoqon-kovush',
-    },
-  },
-  {
-    id: 'skin-buxoro-zardozi',
-    name: 'Buxoro Zardo‘zi Chopon',
-    slot: 'fullSkin',
-    rarity: 'super-rare',
-    xpCost: 1400,
-    requiredPieces: 12,
-    description: 'Oltin zardo‘zi naqshli Buxoro choponi va zardo‘zi do‘ppi.',
-    primaryColor: '#1E3A8A',
-    secondaryColor: '#F59E0B',
-    accentColor: '#FDE047',
-    pattern: 'zardozi',
-    includes: {
-      head: 'head-zardozi-doppi',
-      top: 'top-zardozi-chopon',
-      bottom: 'bottom-zardozi-shim',
-      shoes: 'shoes-zardozi-etik',
-    },
-  },
-  {
-    id: 'skin-registon-sulton',
-    name: 'Samarqand Registon To‘ni',
-    slot: 'fullSkin',
-    rarity: 'epic',
-    xpCost: 2400,
-    requiredPieces: 16,
-    description: 'Feruza va oltin naqshli shohona Samarqand to‘ni hamda oq salla.',
-    primaryColor: '#0F766E',
-    secondaryColor: '#FBBF24',
-    accentColor: '#38BDF8',
-    pattern: 'zardozi',
-    includes: {
-      head: 'head-oq-salla',
-      top: 'top-registon-ton',
-      bottom: 'bottom-zardozi-shim',
-      shoes: 'shoes-oltin-mahsi',
-    },
-  },
-  {
-    id: 'skin-temuriy-mythic',
-    name: 'Temuriylar Oltin Afsonasi',
-    slot: 'fullSkin',
-    rarity: 'mythic',
-    xpCost: 4200,
-    requiredPieces: 20,
-    description: 'Eng oliy Mythic to‘plam: oltin hoshiyali shohona libos, telpak va oltin etik.',
-    primaryColor: '#7C2D12',
-    secondaryColor: '#FACC15',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-    includes: {
-      head: 'head-oltin-telpak',
-      top: 'top-temuriy-chopon',
-      bottom: 'bottom-oltin-shalvar',
-      shoes: 'shoes-oltin-mahsi',
-    },
-  },
-
-  // HEAD PIECES (Bosh kiyim)
-  {
-    id: 'head-chust-doppi',
-    name: 'Chust Qalampir Do‘ppi',
-    slot: 'head',
-    rarity: 'rare',
-    xpCost: 220,
-    requiredPieces: 9,
-    description: 'Qora baxmal va oq qalampir naqshli Chust do‘ppisi.',
-    primaryColor: '#0F172A',
-    secondaryColor: '#FFFFFF',
-    accentColor: '#CBD5E1',
-    pattern: 'chust',
-  },
-  {
-    id: 'head-atlas-doppi',
-    name: 'Marg‘ilon Atlas Do‘ppi',
-    slot: 'head',
-    rarity: 'rare',
-    xpCost: 260,
-    requiredPieces: 9,
-    description: 'Yorqin Marg‘ilon ipak atlas naqshli do‘ppi.',
-    primaryColor: '#DB2777',
-    secondaryColor: '#FACC15',
-    accentColor: '#22D3EE',
-    pattern: 'atlas',
-  },
-  {
-    id: 'head-zardozi-doppi',
-    name: 'Buxoro Zardo‘zi Do‘ppi',
-    slot: 'head',
-    rarity: 'super-rare',
-    xpCost: 450,
-    requiredPieces: 12,
-    description: 'Oltin ip bilan tikilgan zardo‘zi do‘ppi.',
-    primaryColor: '#1E3A8A',
-    secondaryColor: '#F59E0B',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-  },
-  {
-    id: 'head-oq-salla',
-    name: 'Oq Ipak Salla',
-    slot: 'head',
-    rarity: 'epic',
-    xpCost: 750,
-    requiredPieces: 16,
-    description: 'Sharq allomalari uslubidagi oq ipak salla.',
-    primaryColor: '#F8FAFC',
-    secondaryColor: '#E2E8F0',
-    accentColor: '#F59E0B',
-    pattern: 'zardozi',
-  },
-  {
-    id: 'head-oltin-telpak',
-    name: 'Shohona Oltin Telpak',
-    slot: 'head',
-    rarity: 'mythic',
-    xpCost: 1200,
-    requiredPieces: 20,
-    description: 'Oltin bezakli Mythic bosh kiyim.',
-    primaryColor: '#78350F',
-    secondaryColor: '#FACC15',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-  },
-
-  // TOP PIECES (Ustki kiyim)
-  {
-    id: 'top-oq-yaktak',
-    name: 'Milliy Oq Yaktak',
-    slot: 'top',
-    rarity: 'rare',
-    xpCost: 300,
-    requiredPieces: 9,
-    description: 'Yengil oq paxta yaktak va qora belbog‘.',
-    primaryColor: '#F8FAFC',
-    secondaryColor: '#1E293B',
-    accentColor: '#CBD5E1',
-    pattern: 'chust',
-  },
-  {
-    id: 'top-atlas-koylak',
-    name: 'Xon-Atlas Ko‘ylak',
-    slot: 'top',
-    rarity: 'rare',
-    xpCost: 340,
-    requiredPieces: 9,
-    description: 'Kamalak rangli haqiqiy o‘zbek Xon-Atlas ko‘ylagi.',
-    primaryColor: '#EC4899',
-    secondaryColor: '#F59E0B',
-    accentColor: '#06B6D4',
-    pattern: 'atlas',
-  },
-  {
-    id: 'top-zardozi-chopon',
-    name: 'Buxoro Zardo‘zi Chopon',
-    slot: 'top',
-    rarity: 'super-rare',
-    xpCost: 600,
-    requiredPieces: 12,
-    description: 'To‘q ko‘k baxmal ustiga oltin naqshli chopon.',
-    primaryColor: '#1E3A8A',
-    secondaryColor: '#F59E0B',
-    accentColor: '#FDE047',
-    pattern: 'zardozi',
-  },
-  {
-    id: 'top-registon-ton',
-    name: 'Samarqand Feruza To‘ni',
-    slot: 'top',
-    rarity: 'epic',
-    xpCost: 950,
-    requiredPieces: 16,
-    description: 'Feruza rangli beqasam va oltin hoshiyali to‘n.',
-    primaryColor: '#0F766E',
-    secondaryColor: '#FBBF24',
-    accentColor: '#38BDF8',
-    pattern: 'beqasam',
-  },
-  {
-    id: 'top-temuriy-chopon',
-    name: 'Temuriylar Shohona Choponi',
-    slot: 'top',
-    rarity: 'mythic',
-    xpCost: 1500,
-    requiredPieces: 20,
-    description: 'Yoqut va oltin ip bilan bezatilgan Mythic chopon.',
-    primaryColor: '#7C2D12',
-    secondaryColor: '#FACC15',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-  },
-
-  // BOTTOM PIECES (Shim)
-  {
-    id: 'bottom-oq-ishton',
-    name: 'Oq Milliy Shim',
-    slot: 'bottom',
-    rarity: 'rare',
-    xpCost: 200,
-    requiredPieces: 9,
-    description: 'Yaktakka mos oq klassik shim.',
-    primaryColor: '#F1F5F9',
-    secondaryColor: '#CBD5E1',
-    accentColor: '#64748B',
-    pattern: 'plain',
-  },
-  {
-    id: 'bottom-atlas-shim',
-    name: 'Beqasam Shim',
-    slot: 'bottom',
-    rarity: 'super-rare',
-    xpCost: 380,
-    requiredPieces: 12,
-    description: 'Chiziqli milliy beqasam shim.',
-    primaryColor: '#312E81',
-    secondaryColor: '#EC4899',
-    accentColor: '#F59E0B',
-    pattern: 'beqasam',
-  },
-  {
-    id: 'bottom-zardozi-shim',
-    name: 'Baxmal Zardo‘zi Shim',
-    slot: 'bottom',
-    rarity: 'epic',
-    xpCost: 580,
-    requiredPieces: 16,
-    description: 'Oltin chiziqli qora-ko‘k baxmal shim.',
-    primaryColor: '#1E293B',
-    secondaryColor: '#F59E0B',
-    accentColor: '#FDE047',
-    pattern: 'zardozi',
-  },
-  {
-    id: 'bottom-oltin-shalvar',
-    name: 'Oltin Hoshiyali Shalvar',
-    slot: 'bottom',
-    rarity: 'mythic',
-    xpCost: 900,
-    requiredPieces: 20,
-    description: 'Shohona oltin hoshiyali Mythic shim.',
-    primaryColor: '#451A03',
-    secondaryColor: '#FACC15',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-  },
-
-  // SHOES PIECES (Oyoq kiyim)
-  {
-    id: 'shoes-qora-mahsi',
-    name: 'Qora Teridan Mahsi',
-    slot: 'shoes',
-    rarity: 'rare',
-    xpCost: 180,
-    requiredPieces: 9,
-    description: 'Yumshoq qora charm mahsi.',
-    primaryColor: '#0F172A',
-    secondaryColor: '#334155',
-    accentColor: '#94A3B8',
-    pattern: 'chust',
-  },
-  {
-    id: 'shoes-qoqon-kovush',
-    name: 'Qo‘qon Naqshli Kovush',
-    slot: 'shoes',
-    rarity: 'super-rare',
-    xpCost: 320,
-    requiredPieces: 12,
-    description: 'Anʼanaviy Qo‘qon naqshli kovush.',
-    primaryColor: '#7C2D12',
-    secondaryColor: '#F59E0B',
-    accentColor: '#FDE047',
-    pattern: 'atlas',
-  },
-  {
-    id: 'shoes-zardozi-etik',
-    name: 'Buxoro Zardo‘zi Etik',
-    slot: 'shoes',
-    rarity: 'epic',
-    xpCost: 520,
-    requiredPieces: 16,
-    description: 'Oltin naqshli bayramona etik.',
-    primaryColor: '#1E3A8A',
-    secondaryColor: '#FBBF24',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
-  },
-  {
-    id: 'shoes-oltin-mahsi',
-    name: 'Samarqand Oltin Mahsisi',
-    slot: 'shoes',
-    rarity: 'mythic',
-    xpCost: 850,
-    requiredPieces: 20,
-    description: 'Mythic darajadagi oltin naqshli mahsi.',
-    primaryColor: '#78350F',
-    secondaryColor: '#FACC15',
-    accentColor: '#FEF08A',
-    pattern: 'zardozi',
+    collection: 'everyday',
   },
 ];
 
-// Expand catalog cleanly to exact requested counts:
-// fullSkin > 40 (44), head > 30 (34), top = 40, bottom = 60, shoes = 50
-(function buildExpandedUzbekCatalog() {
-  const regions = [
-    'Chust', 'Marg‘ilon', 'Buxoro', 'Samarqand', 'Xiva', 'Shahrisabz', 'Qo‘qon',
-    'Toshkent', 'Farg‘ona', 'Andijon', 'Namangan', 'Termiz', 'Urganch', 'G‘ijduvon',
-    'Karmana', 'Nurota', 'Rishton', 'Kitob', 'Boysun', 'Xorazm',
+// 1) 10 Uzbek Regional Sets (Excluding Andijon & Surxondaryo): each has 1 fullSkin + 1 head + 1 top + 1 bottom + 1 shoes
+(function buildTenUzbekRegionOutfits() {
+  const uzbekRegions: Array<{
+    slug: string;
+    region: string;
+    title: string;
+    headName: string;
+    topName: string;
+    bottomName: string;
+    shoesName: string;
+    rarity: OutfitRarity;
+    xpCost: number;
+    p: string;
+    s: string;
+    a: string;
+    pat: 'atlas' | 'zardozi' | 'chust' | 'beqasam';
+  }> = [
+    {
+      slug: 'toshkent',
+      region: 'Toshkent',
+      title: 'Toshkent Zardo‘zi To‘plami',
+      headName: 'Toshkent Oltin Do‘ppisi',
+      topName: 'Toshkent Zardo‘zi To‘ni',
+      bottomName: 'Toshkent Qora-Zar Shimi',
+      shoesName: 'Toshkent Oltin Mahsisi',
+      rarity: 'rare',
+      xpCost: 550,
+      p: '#1E3A8A',
+      s: '#F59E0B',
+      a: '#FDE047',
+      pat: 'zardozi',
+    },
+    {
+      slug: 'samarqand',
+      region: 'Samarqand',
+      title: 'Samarqand Registon Feruza To‘plami',
+      headName: 'Samarqand Oq Salla',
+      topName: 'Registon Feruza Choponi',
+      bottomName: 'Samarqand Feruza Shimi',
+      shoesName: 'Registon Naqshli Mahsi',
+      rarity: 'epic',
+      xpCost: 1400,
+      p: '#0F766E',
+      s: '#FBBF24',
+      a: '#38BDF8',
+      pat: 'zardozi',
+    },
+    {
+      slug: 'buxoro',
+      region: 'Buxoro',
+      title: 'Buxoro Ark Shohona To‘plami',
+      headName: 'Buxoro Zardo‘zi Do‘ppisi',
+      topName: 'Buxoro Shohona Choponi',
+      bottomName: 'Buxoro Baxmal Shimi',
+      shoesName: 'Buxoro Zardo‘zi Etigi',
+      rarity: 'mythic',
+      xpCost: 2200,
+      p: '#7C2D12',
+      s: '#FACC15',
+      a: '#FEF08A',
+      pat: 'zardozi',
+    },
+    {
+      slug: 'xorazm',
+      region: 'Xorazm',
+      title: 'Xorazm Xiva Chugurma To‘plami',
+      headName: 'Xorazm Oq-Qora Chugurmasi',
+      topName: 'Xiva Yo‘l-Yo‘l Doni',
+      bottomName: 'Xorazm Qulay Ishtoni',
+      shoesName: 'Xiva Charm Etigi',
+      rarity: 'super-rare',
+      xpCost: 950,
+      p: '#78350F',
+      s: '#F59E0B',
+      a: '#FDE68A',
+      pat: 'beqasam',
+    },
+    {
+      slug: 'fargona',
+      region: 'Farg‘ona',
+      title: 'Farg‘ona Marg‘ilon Xon-Atlas To‘plami',
+      headName: 'Marg‘ilon Atlas Do‘ppisi',
+      topName: 'Marg‘ilon Xon-Atlas Ko‘ylagi',
+      bottomName: 'Farg‘ona Ipak Shimi',
+      shoesName: 'Qo‘qon Naqshli Kovushi',
+      rarity: 'rare',
+      xpCost: 600,
+      p: '#DB2777',
+      s: '#FACC15',
+      a: '#22D3EE',
+      pat: 'atlas',
+    },
+    {
+      slug: 'namangan',
+      region: 'Namangan',
+      title: 'Namangan Chust Do‘ppi & Yaktak To‘plami',
+      headName: 'Chust Qalampir Do‘ppisi',
+      topName: 'Namangan Oq Yaktak',
+      bottomName: 'Chust Milliy Ishtoni',
+      shoesName: 'Namangan Qora Mahsisi',
+      rarity: 'rare',
+      xpCost: 500,
+      p: '#0F172A',
+      s: '#FFFFFF',
+      a: '#CBD5E1',
+      pat: 'chust',
+    },
+    {
+      slug: 'qashqadaryo',
+      region: 'Qashqadaryo',
+      title: 'Qashqadaryo Shahrisabz Iroqi To‘plami',
+      headName: 'Shahrisabz Iroqi Do‘ppisi',
+      topName: 'Qashqadaryo Anor Adrasi',
+      bottomName: 'Shahrisabz Naqshli Shimi',
+      shoesName: 'Qashqadaryo Charm Kovushi',
+      rarity: 'super-rare',
+      xpCost: 1050,
+      p: '#991B1B',
+      s: '#FBBF24',
+      a: '#FCA5A5',
+      pat: 'atlas',
+    },
+    {
+      slug: 'navoiy',
+      region: 'Navoiy',
+      title: 'Navoiy Nurota Kumush-Zar To‘plami',
+      headName: 'Nurota Kashtali Telpagi',
+      topName: 'Navoiy Binafsha To‘ni',
+      bottomName: 'Nurota Kumush Shimi',
+      shoesName: 'Navoiy Naqshli Etigi',
+      rarity: 'epic',
+      xpCost: 1500,
+      p: '#4C1D95',
+      s: '#F472B6',
+      a: '#38BDF8',
+      pat: 'zardozi',
+    },
+    {
+      slug: 'jizzax',
+      region: 'Jizzax',
+      title: 'Jizzax Zomin Zumrad To‘plami',
+      headName: 'Zomin Yashil Do‘ppisi',
+      topName: 'Jizzax Zumrad Choponi',
+      bottomName: 'Zomin Baxmal Shimi',
+      shoesName: 'Jizzax Tog‘ Mahsisi',
+      rarity: 'rare',
+      xpCost: 650,
+      p: '#065F46',
+      s: '#FDE047',
+      a: '#A7F3D0',
+      pat: 'beqasam',
+    },
+    {
+      slug: 'sirdaryo',
+      region: 'Sirdaryo',
+      title: 'Sirdaryo Guliston Beqasam To‘plami',
+      headName: 'Guliston Ipak Do‘ppisi',
+      topName: 'Sirdaryo Ko‘k Beqasami',
+      bottomName: 'Guliston Ipak Shimi',
+      shoesName: 'Sirdaryo Oq-Ko‘k Kovushi',
+      rarity: 'super-rare',
+      xpCost: 900,
+      p: '#312E81',
+      s: '#EC4899',
+      a: '#FACC15',
+      pat: 'beqasam',
+    },
   ];
-  const palettes: Array<{ p: string; s: string; a: string; pat: 'atlas' | 'zardozi' | 'chust' | 'beqasam'; label: string }> = [
-    { p: '#0F172A', s: '#FFFFFF', a: '#CBD5E1', pat: 'chust', label: 'Qora-Oq Qalampir' },
-    { p: '#DB2777', s: '#FACC15', a: '#22D3EE', pat: 'atlas', label: 'Kamalak Xon-Atlas' },
-    { p: '#1E3A8A', s: '#F59E0B', a: '#FDE047', pat: 'zardozi', label: 'Zardo‘zi Baxmal' },
-    { p: '#0F766E', s: '#FBBF24', a: '#5EEAD4', pat: 'beqasam', label: 'Feruza Beqasam' },
-    { p: '#7C2D12', s: '#FACC15', a: '#FDBA74', pat: 'zardozi', label: 'Yoqut Shohona' },
-    { p: '#4C1D95', s: '#F472B6', a: '#38BDF8', pat: 'atlas', label: 'Binafsha Ipak' },
-    { p: '#065F46', s: '#FDE047', a: '#A7F3D0', pat: 'beqasam', label: 'Zumrad Naqshli' },
-    { p: '#991B1B', s: '#FBBF24', a: '#FCA5A5', pat: 'atlas', label: 'Anor Adras' },
-    { p: '#312E81', s: '#EC4899', a: '#FACC15', pat: 'beqasam', label: 'Ko‘k Ipak' },
-    { p: '#78350F', s: '#F59E0B', a: '#FEF08A', pat: 'zardozi', label: 'Oltin O‘ymakor' },
-  ];
-  const rarities: OutfitRarity[] = ['rare', 'super-rare', 'epic', 'mythic'];
 
-  const countSlot = (slot: OutfitSlot) => OUTFIT_CATALOG.filter((i) => i.slot === slot).length;
-  const pickRarity = (idx: number): OutfitRarity => rarities[idx % rarities.length];
+  for (const r of uzbekRegions) {
+    const pcs = RARITY_PIECES[r.rarity];
+    const hId = `uz-head-${r.slug}`;
+    const tId = `uz-top-${r.slug}`;
+    const bId = `uz-bottom-${r.slug}`;
+    const sId = `uz-shoes-${r.slug}`;
 
-  const baseHeads = OUTFIT_CATALOG.filter((i) => i.slot === 'head' && i.id !== 'default-head-none').map((i) => i.id);
-  const headStyles = ['Do‘ppi', 'Ipak Do‘ppi', 'Zardo‘zi Do‘ppi', 'Baxmal Do‘ppi', 'Milliy Telpak', 'Salla'];
-  while (countSlot('head') < 34) {
-    const i = countSlot('head');
-    const reg = regions[i % regions.length];
-    const pal = palettes[i % palettes.length];
-    const r = pickRarity(i);
-    const id = `head-uz-${i}`;
-    baseHeads.push(id);
-    OUTFIT_CATALOG.push({
-      id,
-      name: `${reg} ${pal.label} ${headStyles[i % headStyles.length]}`,
-      slot: 'head',
-      rarity: r,
-      xpCost: r === 'mythic' ? 1150 : r === 'epic' ? 700 : r === 'super-rare' ? 420 : 240,
-      requiredPieces: RARITY_PIECES[r],
-      description: `${reg} hunarmandlari uslubidagi ${pal.label.toLowerCase()} bosh kiyimi.`,
-      primaryColor: pal.p,
-      secondaryColor: pal.s,
-      accentColor: pal.a,
-      pattern: pal.pat,
-    });
-  }
-
-  const baseTops = OUTFIT_CATALOG.filter((i) => i.slot === 'top' && i.id !== 'default-top-tee').map((i) => i.id);
-  const topStyles = ['Yaktak', 'Xon-Atlas Ko‘ylak', 'Zardo‘zi Chopon', 'Beqasam To‘n', 'Adras Nimcha'];
-  while (countSlot('top') < 40) {
-    const i = countSlot('top');
-    const reg = regions[(i + 2) % regions.length];
-    const pal = palettes[(i + 1) % palettes.length];
-    const r = pickRarity(i);
-    const id = `top-uz-${i}`;
-    baseTops.push(id);
-    OUTFIT_CATALOG.push({
-      id,
-      name: `${reg} ${pal.label} ${topStyles[i % topStyles.length]}`,
-      slot: 'top',
-      rarity: r,
-      xpCost: r === 'mythic' ? 1450 : r === 'epic' ? 900 : r === 'super-rare' ? 560 : 320,
-      requiredPieces: RARITY_PIECES[r],
-      description: `${reg} milliy matolaridan tikilgan ${topStyles[i % topStyles.length].toLowerCase()}.`,
-      primaryColor: pal.p,
-      secondaryColor: pal.s,
-      accentColor: pal.a,
-      pattern: pal.pat,
-    });
-  }
-
-  const baseBottoms = OUTFIT_CATALOG.filter((i) => i.slot === 'bottom' && i.id !== 'default-bottom-jeans').map((i) => i.id);
-  const bottomStyles = ['Milliy Ishton', 'Beqasam Shim', 'Zardo‘zi Shalvar', 'Baxmal Shim', 'Ipak Shim'];
-  while (countSlot('bottom') < 60) {
-    const i = countSlot('bottom');
-    const reg = regions[(i + 4) % regions.length];
-    const pal = palettes[(i + 3) % palettes.length];
-    const r = pickRarity(i);
-    const id = `bottom-uz-${i}`;
-    baseBottoms.push(id);
-    OUTFIT_CATALOG.push({
-      id,
-      name: `${reg} ${pal.label} ${bottomStyles[i % bottomStyles.length]}`,
-      slot: 'bottom',
-      rarity: r,
-      xpCost: r === 'mythic' ? 880 : r === 'epic' ? 550 : r === 'super-rare' ? 360 : 190,
-      requiredPieces: RARITY_PIECES[r],
-      description: `${reg} uslubidagi qulay va ko‘rkam milliy shim.`,
-      primaryColor: pal.p,
-      secondaryColor: pal.s,
-      accentColor: pal.a,
-      pattern: pal.pat,
-    });
-  }
-
-  const baseShoes = OUTFIT_CATALOG.filter((i) => i.slot === 'shoes' && i.id !== 'default-shoes-sneakers').map((i) => i.id);
-  const shoeStyles = ['Mahsi', 'Kovush', 'Zardo‘zi Etik', 'Charm Mahsi', 'Naqshli Kovush'];
-  while (countSlot('shoes') < 50) {
-    const i = countSlot('shoes');
-    const reg = regions[(i + 6) % regions.length];
-    const pal = palettes[(i + 5) % palettes.length];
-    const r = pickRarity(i);
-    const id = `shoes-uz-${i}`;
-    baseShoes.push(id);
-    OUTFIT_CATALOG.push({
-      id,
-      name: `${reg} ${pal.label} ${shoeStyles[i % shoeStyles.length]}`,
-      slot: 'shoes',
-      rarity: r,
-      xpCost: r === 'mythic' ? 820 : r === 'epic' ? 500 : r === 'super-rare' ? 310 : 170,
-      requiredPieces: RARITY_PIECES[r],
-      description: `${reg} kosibchiligi uslubidagi milliy poyabzal.`,
-      primaryColor: pal.p,
-      secondaryColor: pal.s,
-      accentColor: pal.a,
-      pattern: pal.pat,
-    });
-  }
-
-  const skinTitles = ['Shahzodasi', 'Malikasi', 'Sardori', 'Ustozi', 'Bayram To‘plami', 'Shohona Libosi'];
-  while (countSlot('fullSkin') < 44) {
-    const i = countSlot('fullSkin');
-    const reg = regions[i % regions.length];
-    const pal = palettes[i % palettes.length];
-    const r = pickRarity(i);
-    const hId = baseHeads[i % baseHeads.length];
-    const tId = baseTops[i % baseTops.length];
-    const bId = baseBottoms[i % baseBottoms.length];
-    const sId = baseShoes[i % baseShoes.length];
-    OUTFIT_CATALOG.push({
-      id: `skin-uz-${i}`,
-      name: `${reg} ${pal.label} ${skinTitles[i % skinTitles.length]}`,
-      slot: 'fullSkin',
-      rarity: r,
-      xpCost: r === 'mythic' ? 4000 : r === 'epic' ? 2300 : r === 'super-rare' ? 1350 : 650,
-      requiredPieces: RARITY_PIECES[r],
-      description: `${reg} uslubidagi bosh-oyoq to‘liq o‘zbek milliy to‘plami.`,
-      primaryColor: pal.p,
-      secondaryColor: pal.s,
-      accentColor: pal.a,
-      pattern: pal.pat,
-      includes: {
-        head: hId,
-        top: tId,
-        bottom: bId,
-        shoes: sId,
+    OUTFIT_CATALOG.push(
+      {
+        id: `uz-skin-${r.slug}`,
+        name: r.title,
+        slot: 'fullSkin',
+        rarity: r.rarity,
+        xpCost: r.xpCost,
+        requiredPieces: pcs,
+        description: `${r.region} viloyati an’anaviy to‘liq milliy libosi (boshidan oyog‘igacha).`,
+        primaryColor: r.p,
+        secondaryColor: r.s,
+        accentColor: r.a,
+        pattern: r.pat,
+        collection: 'uzbek',
+        includes: { head: hId, top: tId, bottom: bId, shoes: sId },
       },
-    });
+      {
+        id: hId,
+        name: r.headName,
+        slot: 'head',
+        rarity: r.rarity,
+        xpCost: Math.round(r.xpCost * 0.3),
+        requiredPieces: pcs,
+        description: `${r.region} viloyati milliy bosh kiyimi.`,
+        primaryColor: r.p,
+        secondaryColor: r.s,
+        accentColor: r.a,
+        pattern: r.pat,
+        collection: 'uzbek',
+      },
+      {
+        id: tId,
+        name: r.topName,
+        slot: 'top',
+        rarity: r.rarity,
+        xpCost: Math.round(r.xpCost * 0.45),
+        requiredPieces: pcs,
+        description: `${r.region} viloyati milliy ustki kiyimi.`,
+        primaryColor: r.p,
+        secondaryColor: r.s,
+        accentColor: r.a,
+        pattern: r.pat,
+        collection: 'uzbek',
+      },
+      {
+        id: bId,
+        name: r.bottomName,
+        slot: 'bottom',
+        rarity: r.rarity,
+        xpCost: Math.round(r.xpCost * 0.25),
+        requiredPieces: pcs,
+        description: `${r.region} viloyati milliy shimi.`,
+        primaryColor: r.p,
+        secondaryColor: r.s,
+        accentColor: r.a,
+        pattern: r.pat,
+        collection: 'uzbek',
+      },
+      {
+        id: sId,
+        name: r.shoesName,
+        slot: 'shoes',
+        rarity: r.rarity,
+        xpCost: Math.round(r.xpCost * 0.22),
+        requiredPieces: pcs,
+        description: `${r.region} viloyati milliy oyoq kiyimi.`,
+        primaryColor: r.p,
+        secondaryColor: r.s,
+        accentColor: r.a,
+        pattern: r.pat,
+        collection: 'uzbek',
+      }
+    );
+  }
+})();
+
+// 2) Jodugarlar Jangi (Jujutsu Kaisen) Full Collection (Head -> Shoes + Full Skins)
+(function buildJujutsuKaisenOutfits() {
+  const jjkCharacters: Array<{
+    slug: string;
+    name: string;
+    skinDesc: string;
+    headName: string;
+    topName: string;
+    bottomName: string;
+    shoesName: string;
+    rarity: OutfitRarity;
+    xpCost: number;
+    p: string;
+    s: string;
+    a: string;
+  }> = [
+    {
+      slug: 'gojo',
+      name: 'Gojo Satoru (Cheksizlik Ustoz)',
+      skinDesc: 'Oq soch, qora ko‘z bog‘ich va to‘q ko‘k Jujutsu ustoz formasi.',
+      headName: 'Gojo Qora Bog‘ichi & Oq Sochi',
+      topName: 'Gojo Oliy Jujutsu Kurtkasi',
+      bottomName: 'Gojo To‘q Ko‘k Shimi',
+      shoesName: 'Gojo Qora Klassik Tuflisi',
+      rarity: 'mythic',
+      xpCost: 2800,
+      p: '#0F172A',
+      s: '#38BDF8',
+      a: '#F8FAFC',
+    },
+    {
+      slug: 'sukuna',
+      name: 'Ryomen Sukuna (La’natlar Qiroli)',
+      skinDesc: 'Sukuna yuz muhrlari, qadimiy oq-qora kimono va qizil belbog‘.',
+      headName: 'Sukuna Muhrlari & Qizil Sochi',
+      topName: 'Sukuna Qirollik Kimonosi',
+      bottomName: 'Sukuna Qora Hakama Shimi',
+      shoesName: 'Sukuna Yog‘och Geta Shippagi',
+      rarity: 'mythic',
+      xpCost: 3000,
+      p: '#F8FAFC',
+      s: '#DC2626',
+      a: '#0F172A',
+    },
+    {
+      slug: 'itadori',
+      name: 'Yuji Itadori (Tokio Jujutsu)',
+      skinDesc: 'Pushti tik soch, qizil kapyushonli qora Jujutsu forma va qizil krossovka.',
+      headName: 'Itadori Pushti Sochi',
+      topName: 'Itadori Qizil Kapyushon Formasi',
+      bottomName: 'Itadori Qora Jujutsu Shimi',
+      shoesName: 'Itadori Qizil Sport Krossovkasi',
+      rarity: 'rare',
+      xpCost: 700,
+      p: '#1E293B',
+      s: '#EF4444',
+      a: '#F472B6',
+    },
+    {
+      slug: 'megumi',
+      name: 'Megumi Fushiguro (O‘n Soya)',
+      skinDesc: 'Tik qora soch va to‘q ko‘k-yashil Tokio Jujutsu maktab formasi.',
+      headName: 'Megumi Tik Qora Sochi',
+      topName: 'Megumi O‘n Soya Formasi',
+      bottomName: 'Megumi Jujutsu Shimi',
+      shoesName: 'Megumi Qora Jangovar Etigi',
+      rarity: 'super-rare',
+      xpCost: 1100,
+      p: '#1E3A8A',
+      s: '#0F172A',
+      a: '#38BDF8',
+    },
+    {
+      slug: 'nobara',
+      name: 'Nobara Kugisaki',
+      skinDesc: 'Kashtan soch, Jujutsu forma va jigarrang etik to‘plami.',
+      headName: 'Nobara Kashtan Sochi',
+      topName: 'Nobara Jujutsu Kurtkasi',
+      bottomName: 'Nobara Ko‘k Yubka-Shimi',
+      shoesName: 'Nobara Jigarrang Etigi',
+      rarity: 'rare',
+      xpCost: 750,
+      p: '#1E293B',
+      s: '#F59E0B',
+      a: '#FB7185',
+    },
+    {
+      slug: 'yuta',
+      name: 'Yuta Okkotsu (Maxsus Daraja)',
+      skinDesc: 'Oq Jujutsu kurtkasi, qora shim va qora tufli.',
+      headName: 'Yuta Qora Sochi',
+      topName: 'Yuta Oq Maxsus Daraja Kurtkasi',
+      bottomName: 'Yuta Qora Shimi',
+      shoesName: 'Yuta Qora Tuflisi',
+      rarity: 'epic',
+      xpCost: 1750,
+      p: '#F1F5F9',
+      s: '#0F172A',
+      a: '#6366F1',
+    },
+    {
+      slug: 'toji',
+      name: 'Toji Fushiguro (Jismoniy Chegara)',
+      skinDesc: 'Qora yopishgan futbolka, keng kulrang shalvar va qora shippak.',
+      headName: 'Toji Qora Soch & Chandig‘i',
+      topName: 'Toji Qora Jangchi Ko‘ylagi',
+      bottomName: 'Toji Keng Kulrang Shalvari',
+      shoesName: 'Toji Qora Shippagi',
+      rarity: 'epic',
+      xpCost: 1850,
+      p: '#0F172A',
+      s: '#CBD5E1',
+      a: '#94A3B8',
+    },
+    {
+      slug: 'nanami',
+      name: 'Kento Nanami (7:3 Nisbat)',
+      skinDesc: 'Yashil ko‘zoynak, sariq kostyum va nuqtali galstuk.',
+      headName: 'Nanami Sariq Soch & Ko‘zoynagi',
+      topName: 'Nanami Bej Kostyum & Galstugi',
+      bottomName: 'Nanami Klassik Shimi',
+      shoesName: 'Nanami Jigarrang Tuflisi',
+      rarity: 'super-rare',
+      xpCost: 1200,
+      p: '#D6B88D',
+      s: '#22C55E',
+      a: '#FACC15',
+    },
+    {
+      slug: 'geto',
+      name: 'Suguru Geto (Rohib Ridosi)',
+      skinDesc: 'Uzun qora soch va oltin-binafsha Kesa-goromo ridosi.',
+      headName: 'Geto Uzun Sochi',
+      topName: 'Geto Oltin-Binafsha Ridosi',
+      bottomName: 'Geto Keng Hakama Shimi',
+      shoesName: 'Geto Oq Paypoq & Geta',
+      rarity: 'epic',
+      xpCost: 1900,
+      p: '#312E81',
+      s: '#FACC15',
+      a: '#A855F7',
+    },
+    {
+      slug: 'maki',
+      name: 'Maki Zenin (Jangovar Ko‘zoynak)',
+      skinDesc: 'Yashil soch, qora-binafsha jangovar ko‘zoynak va Jujutsu formasi.',
+      headName: 'Maki Ko‘zoynagi & Yashil Sochi',
+      topName: 'Maki Yashil-Qora Formasi',
+      bottomName: 'Maki Qora Jang Shimi',
+      shoesName: 'Maki Qora Etigi',
+      rarity: 'super-rare',
+      xpCost: 1150,
+      p: '#065F46',
+      s: '#A855F7',
+      a: '#34D399',
+    },
+    {
+      slug: 'todo',
+      name: 'Aoi Todo (Kioto Kuchli)',
+      skinDesc: 'Kioto Jujutsu maktabi shiddatli jangchi kiyimi.',
+      headName: 'Todo Jangovar Soch Bog‘ichi',
+      topName: 'Todo Qora-Oq Kamzuli',
+      bottomName: 'Todo Keng Kulrang Shimi',
+      shoesName: 'Todo Qora Krossovkasi',
+      rarity: 'rare',
+      xpCost: 800,
+      p: '#334155',
+      s: '#F8FAFC',
+      a: '#F97316',
+    },
+    {
+      slug: 'choso',
+      name: 'Choso (Qon Manipulyatori)',
+      skinDesc: 'Ikki bog‘lam soch, yuz chizig‘i va binafsha sharfli kimono.',
+      headName: 'Choso Sochi & Yuz Chizig‘i',
+      topName: 'Choso Binafsha-Oq Libosi',
+      bottomName: 'Choso Qora Hakamasi',
+      shoesName: 'Choso Oq-Qora Etigi',
+      rarity: 'epic',
+      xpCost: 1700,
+      p: '#581C87',
+      s: '#E2E8F0',
+      a: '#EF4444',
+    },
+    {
+      slug: 'hakari',
+      name: 'Kinji Hakari (Omad Ustasi)',
+      skinDesc: 'Oltin-oq pidjak, ochiq ko‘ylak va zamonaviy Jujutsu uslubi.',
+      headName: 'Hakari Oltin Sochi',
+      topName: 'Hakari Oq-Oltin Pidjagi',
+      bottomName: 'Hakari Keng Qora Shimi',
+      shoesName: 'Hakari Oq Krossovkasi',
+      rarity: 'mythic',
+      xpCost: 2600,
+      p: '#F8FAFC',
+      s: '#EAB308',
+      a: '#22C55E',
+    },
+    {
+      slug: 'inumaki',
+      name: 'Toge Inumaki (La’natli Nutq)',
+      skinDesc: 'Og‘iz yopuvchi baland yoqali Jujutsu formasi.',
+      headName: 'Inumaki Baland Yoqa & Kumush Sochi',
+      topName: 'Inumaki Niqobli Jujutsu Formasi',
+      bottomName: 'Inumaki Qora Shimi',
+      shoesName: 'Inumaki Qora Krossovkasi',
+      rarity: 'super-rare',
+      xpCost: 1250,
+      p: '#1E293B',
+      s: '#94A3B8',
+      a: '#E2E8F0',
+    },
+  ];
+
+  for (const ch of jjkCharacters) {
+    const pcs = RARITY_PIECES[ch.rarity];
+    const theme = `jjk-${ch.slug}`;
+    const hId = `jjk-head-${ch.slug}`;
+    const tId = `jjk-top-${ch.slug}`;
+    const bId = `jjk-bottom-${ch.slug}`;
+    const sId = `jjk-shoes-${ch.slug}`;
+
+    OUTFIT_CATALOG.push(
+      {
+        id: `jjk-skin-${ch.slug}`,
+        name: ch.name,
+        slot: 'fullSkin',
+        rarity: ch.rarity,
+        xpCost: ch.xpCost,
+        requiredPieces: pcs,
+        description: `Jodugarlar jangi to‘plami: ${ch.skinDesc}`,
+        primaryColor: ch.p,
+        secondaryColor: ch.s,
+        accentColor: ch.a,
+        pattern: 'jujutsu',
+        collection: 'jujutsu',
+        animeTheme: theme,
+        includes: { head: hId, top: tId, bottom: bId, shoes: sId },
+      },
+      {
+        id: hId,
+        name: ch.headName,
+        slot: 'head',
+        rarity: ch.rarity,
+        xpCost: Math.round(ch.xpCost * 0.3),
+        requiredPieces: pcs,
+        description: `Jodugarlar jangi bosh kiyim / uslubi.`,
+        primaryColor: ch.p,
+        secondaryColor: ch.s,
+        accentColor: ch.a,
+        pattern: 'jujutsu',
+        collection: 'jujutsu',
+        animeTheme: theme,
+      },
+      {
+        id: tId,
+        name: ch.topName,
+        slot: 'top',
+        rarity: ch.rarity,
+        xpCost: Math.round(ch.xpCost * 0.45),
+        requiredPieces: pcs,
+        description: `Jodugarlar jangi ustki kiyimi.`,
+        primaryColor: ch.p,
+        secondaryColor: ch.s,
+        accentColor: ch.a,
+        pattern: 'jujutsu',
+        collection: 'jujutsu',
+        animeTheme: theme,
+      },
+      {
+        id: bId,
+        name: ch.bottomName,
+        slot: 'bottom',
+        rarity: ch.rarity,
+        xpCost: Math.round(ch.xpCost * 0.25),
+        requiredPieces: pcs,
+        description: `Jodugarlar jangi shimi.`,
+        primaryColor: ch.p,
+        secondaryColor: ch.s,
+        accentColor: ch.a,
+        pattern: 'jujutsu',
+        collection: 'jujutsu',
+        animeTheme: theme,
+      },
+      {
+        id: sId,
+        name: ch.shoesName,
+        slot: 'shoes',
+        rarity: ch.rarity,
+        xpCost: Math.round(ch.xpCost * 0.22),
+        requiredPieces: pcs,
+        description: `Jodugarlar jangi poyabzali.`,
+        primaryColor: ch.p,
+        secondaryColor: ch.s,
+        accentColor: ch.a,
+        pattern: 'jujutsu',
+        collection: 'jujutsu',
+        animeTheme: theme,
+      }
+    );
   }
 })();
 
@@ -912,6 +981,61 @@ export function grantAdminFullAccess(): void {
     window.dispatchEvent(new Event('ielts_badges_changed'));
     window.dispatchEvent(new Event('ielts_energy_changed'));
     window.dispatchEvent(new Event('ielts_auth_changed'));
+  } catch {}
+}
+
+const USER_BUCKET_KEYS = [
+  'ielts_learn_progress',
+  'ielts_wardrobe_state',
+  'ielts_quests_badges_state',
+  'ielts_energy_state',
+  'ielts_seen_exercises',
+] as const;
+
+export function switchActiveUserStorage(newUserId: string | null, isAdmin = false): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const prevId = localStorage.getItem('ielts_active_bucket_user_id');
+    const cleanNewId = newUserId ? String(newUserId).trim() : null;
+
+    // 1. Snapshot current active user's gamification data into their own bucket
+    if (prevId && prevId !== cleanNewId) {
+      const snapshot: Record<string, string | null> = {};
+      for (const k of USER_BUCKET_KEYS) {
+        snapshot[k] = localStorage.getItem(k);
+      }
+      localStorage.setItem(`ielts_bucket_${prevId}`, JSON.stringify(snapshot));
+    }
+
+    // 2. Always enforce admin session state for the target account
+    if (!isAdmin) {
+      localStorage.removeItem('ieltsprep_admin_session');
+    }
+
+    // 3. If switching to a different user (or logging out), swap in the target user's bucket (or clean slate)
+    if (prevId !== cleanNewId) {
+      for (const k of USER_BUCKET_KEYS) {
+        localStorage.removeItem(k);
+      }
+      if (cleanNewId) {
+        const rawBucket = localStorage.getItem(`ielts_bucket_${cleanNewId}`);
+        if (rawBucket) {
+          const parsed = JSON.parse(rawBucket) as Record<string, string | null>;
+          for (const k of USER_BUCKET_KEYS) {
+            if (typeof parsed[k] === 'string') {
+              localStorage.setItem(k, parsed[k] as string);
+            }
+          }
+        }
+        localStorage.setItem('ielts_active_bucket_user_id', cleanNewId);
+      } else {
+        localStorage.removeItem('ielts_active_bucket_user_id');
+      }
+
+      window.dispatchEvent(new Event('ielts_wardrobe_changed'));
+      window.dispatchEvent(new Event('ielts_badges_changed'));
+      window.dispatchEvent(new Event('ielts_energy_changed'));
+    }
   } catch {}
 }
 
@@ -1384,239 +1508,109 @@ const CORE_QUESTS: QuestDefinition[] = [
   },
 ];
 
-const BADGE_TIER_BLUEPRINTS: Record<
-  CupRarity,
-  { emojis: string[]; adjectives: string[]; nouns: string[]; descPrefix: string }
-> = {
-  common: {
-    emojis: ['📝', '📓', '✏️', '📏', '📎', '🎒', '🌱', '📘', '🥉', '🔔', '🕯️', '🧭', '📌', '🪙', '🍀', '🌾', '📜', '🪨'],
-    adjectives: ['Oddiy', 'Tinch', 'Yangi', 'Sodda', 'Toza', 'Samimiy', 'Sabrli', 'Mehnatkash', 'Quvnoq', 'Muntazam', 'Zehnli', 'Umidli', 'Ilk'],
-    nouns: ['Qalam', 'Daftar', 'Sahifa', 'Nishon', 'Nihol', 'Chiroq', 'Tanga', 'Harf', 'So‘z', 'Qadam'],
-    descPrefix: 'Common darajadagi boshlang‘ich kolleksiya ikonkasi.',
-  },
-  uncommon: {
-    emojis: ['🌿', '🎋', '🧪', '🔭', '⚙️', '🧵', '🪁', '📯', '🪵', '🪴', '📗', '🧶', '🛡️', '🪄', '🐚', '🪶', '🦋', '🌾'],
-    adjectives: ['Yashil', 'Tezkor', 'Chaqqon', 'Fasohatli', 'Nozik', 'Mohir', 'Serharakat', 'Tirishqoq', 'Mustahkam', 'Uyg‘oq', 'O‘tkir', 'Ravon', 'Qat’iy'],
-    nouns: ['Yaproq', 'Ipak', 'Nayza', 'Shabnam', 'Kamon', 'Durbin', 'Kalit', 'Qo‘ng‘iroq', 'Soya', 'Ruh'],
-    descPrefix: 'Uncommon darajadagi kamyob bilim ikonkasi.',
-  },
-  rare: {
-    emojis: ['💎', '💠', '🔷', '🌊', '❄️', '🪩', '🏔️', '🐋', '🦋', '🕊️', '💙', '🧿', '💍', '🫧', '🧊', '⛵', '🦢', '🌀'],
-    adjectives: ['Moviy', 'Kristall', 'Tiniq', 'Sokin', 'Chuqur', 'Samarqand', 'Marg‘ilon', 'Buxoro', 'Zarafshon', 'Nilufar', 'Dengiz', 'Yaxlit', 'Nurli'],
-    nouns: ['Gavhar', 'Feruza', 'Tolqin', 'Qor', 'Kumush', 'Ko‘zmunchoq', 'Marvarid', 'Kema', 'Oqqush', 'Gumbaz'],
-    descPrefix: 'Rare darajadagi qimmatbaho o‘yinchi nishoni.',
-  },
-  'super-rare': {
-    emojis: ['⚔️', '🗡️', '🛡️', '☄️', '⚡', '🌪️', '🦁', '🐺', '🦅', '🔥', '🏹', '🎯', '🚀', '🧿', '🎆', '💠', '🐎', '🌋'],
-    adjectives: ['Jasur', 'Po‘lat', 'Chaqmoq', 'Dovul', 'Temir', 'Shiddatli', 'G‘olib', 'Qudratli', 'Mag‘rur', 'Hujumkor', 'Alp', 'Boz', 'Yengilmas'],
-    nouns: ['Qilich', 'Qalqon', 'Tulpor', 'Lochin', 'Arslon', 'Bo‘ron', 'Nayza', 'O‘q', 'Zafar', 'Yelkan'],
-    descPrefix: 'Super Rare darajadagi jangovar va tezkor ikonka.',
-  },
-  epic: {
-    emojis: ['🔮', '🦄', '🦉', '🌙', '⭐', '🌌', '🎭', '🏺', '⛩️', '🍇', '🪻', '🛸', '🎇', '🃏', '♟️', '⚜️', '🕊️', '🧿'],
-    adjectives: ['Sehrli', 'Binafsha', 'Sirli', 'Tungi', 'Donishmand', 'Ulug‘bek', 'Registon', 'Afsona', 'Xorazm', 'Shahrisabz', 'Minorai', 'Tilsimli', 'Rasad'],
-    nouns: ['Boyo‘g‘li', 'Shar', 'Oy', 'Minor', 'Qasr', 'Shohmot', 'Tilsim', 'Fano', 'Rasadxona', 'Nilufar'],
-    descPrefix: 'Epic darajadagi donishmand va sehrli ikonka.',
-  },
-  mythic: {
-    emojis: ['🔥', '❤️‍🔥', '🐉', '🦚', '🌺', '⚡', '🌋', '🏮', '👹', '🦊', '🐯', '🔱', '🌹', '🍷', '🗡️', '☄️', '☀️', '🐦‍🔥'],
-    adjectives: ['Olovli', 'Yoqut', 'Simurg‘', 'Temuriy', 'Qirmizi', 'Alangali', 'Ajdaho', 'Shohona', 'Sarkarda', 'Fath', 'Qahramon', 'Barq', 'Qizg‘in'],
-    nouns: ['Cho‘g‘', 'Simurg‘', 'Yoqut', 'Bayroq', 'Shamshir', 'Xanjar', 'Toj', 'Qanot', 'Shula', 'Haybat'],
-    descPrefix: 'Mythic darajadagi olovli ustalar belgisi.',
-  },
-  legendary: {
-    emojis: ['🏆', '🥇', '🎖️', '👑', '🌞', '🦁', '🦅', '⚡', '🔱', '⚱️', '💰', '🗝️', '🌞', '🌠', '🪙', '⚜️', '🗿', '🏯'],
-    adjectives: ['Oltin', 'Zardo‘zi', 'Imperator', 'Sulton', 'Afsonaviy', 'Shonli', 'Buyuk', 'Muazzam', 'Zafarli', 'Jahon', 'Tilla', 'Shahanshoh', 'Oliyjanob'],
-    nouns: ['Kubok', 'Toj', 'Saltanat', 'Taxt', 'Tamg‘a', 'Qanot', 'Shon', 'Zafar', 'Hazina', 'Quyosh'],
-    descPrefix: 'Legendary darajadagi oliy chempionlar nishoni.',
-  },
-  divine: {
-    emojis: ['👑', '🌟', '✨', '☀️', '🕊️', '🔱', '🌠', '💫', '🌌', '💎', '🦚', '🦄', '☄️', '🏆', '🎆', '🪷', '🌞', '🪽'],
-    adjectives: ['Ilohiy', 'Arshiy', 'Samoviy', 'Mutlaq', 'Abadiy', 'Nurlangan', 'Muqaddas', 'Cheksiz', 'Oliy', 'Yagona', 'Ziyo', 'Samo', 'Koinot'],
-    nouns: ['Nur', 'Arsh', 'Qanot', 'Toj', 'Yulduz', 'Koinot', 'Ziyo', 'Farishta', 'Simurg‘', 'Cho‘qqi'],
-    descPrefix: 'Eng oliy Divine darajadagi noyob ikonka.',
-  },
-};
+// ─── Quests & Icons (50 Challenging Quests & 50 Matching Icons from Common -> Divine) ───
+const HARD_FIFTY_SPEC: Array<{
+  id: string;
+  title: string;
+  metric: QuestDefinition['metric'];
+  target: number;
+  rewardXp: number;
+  badgeId: string;
+  badgeName: string;
+  emoji: string;
+  rarity: CupRarity;
+}> = [
+  // Common (6)
+  { id: 'q-c1', title: 'Ilk Sinov: 3 ta Dars', metric: 'lessons', target: 3, rewardXp: 40, badgeId: 'badge-target', badgeName: 'Nishonchi', emoji: '🎯', rarity: 'common' },
+  { id: 'q-c2', title: 'Energiya To‘plami: 150 XP', metric: 'xp', target: 150, rewardXp: 40, badgeId: 'badge-spark', badgeName: 'Chaqmoq', emoji: '⚡', rarity: 'common' },
+  { id: 'q-c3', title: 'Sandiq Kaliti: 2 ta Sandiq', metric: 'chests', target: 2, rewardXp: 45, badgeId: 'badge-c3', badgeName: 'Oltin Qulf', emoji: '🗝️', rarity: 'common' },
+  { id: 'q-c4', title: 'Ilk Libos: 3 ta Kiyim', metric: 'outfits', target: 3, rewardXp: 45, badgeId: 'badge-c4', badgeName: 'Do‘ppi', emoji: '🧢', rarity: 'common' },
+  { id: 'q-c5', title: 'Do‘stlar Davrasi: 2 Do‘st', metric: 'friends', target: 2, rewardXp: 50, badgeId: 'badge-c5', badgeName: 'Hamkor', emoji: '🤝', rarity: 'common' },
+  { id: 'q-c6', title: 'Qat’iy Iroda: 6 ta Dars', metric: 'lessons', target: 6, rewardXp: 55, badgeId: 'badge-c6', badgeName: 'Qalam', emoji: '✏️', rarity: 'common' },
+  // Uncommon (6)
+  { id: 'q-u1', title: 'Bilim Chirog‘i: 350 XP', metric: 'xp', target: 350, rewardXp: 65, badgeId: 'badge-u1', badgeName: 'Chiroq', emoji: '🕯️', rarity: 'uncommon' },
+  { id: 'q-u2', title: 'Bellashuv Boshlanishi: 2 Battle', metric: 'battles', target: 2, rewardXp: 70, badgeId: 'badge-u2', badgeName: 'Nayza', emoji: '🔱', rarity: 'uncommon' },
+  { id: 'q-u3', title: 'Izchil Harakat: 10 ta Dars', metric: 'lessons', target: 10, rewardXp: 75, badgeId: 'badge-notebook', badgeName: 'Oltin Qayd', emoji: '📓', rarity: 'uncommon' },
+  { id: 'q-u4', title: 'Xazina Qidiruvchi: 4 Sandiq', metric: 'chests', target: 4, rewardXp: 80, badgeId: 'badge-u4', badgeName: 'Kompas', emoji: '🧭', rarity: 'uncommon' },
+  { id: 'q-u5', title: 'Uslub Ustasi: 6 ta Kiyim', metric: 'outfits', target: 6, rewardXp: 80, badgeId: 'badge-silk', badgeName: 'Ipak Ustasi', emoji: '🧵', rarity: 'uncommon' },
+  { id: 'q-u6', title: 'Mehnat Samarasi: 750 XP', metric: 'xp', target: 750, rewardXp: 90, badgeId: 'badge-u6', badgeName: 'Yashil Yaproq', emoji: '🌿', rarity: 'uncommon' },
+  // Rare (7)
+  { id: 'q-r1', title: 'Topshiriq Ustasi: 5 Zadaniya', metric: 'quests', target: 5, rewardXp: 100, badgeId: 'badge-r1', badgeName: 'Zehn', emoji: '💡', rarity: 'rare' },
+  { id: 'q-r2', title: 'O‘n Besh Qadam: 15 ta Dars', metric: 'lessons', target: 15, rewardXp: 110, badgeId: 'badge-r2', badgeName: 'Kristall', emoji: '💠', rarity: 'rare' },
+  { id: 'q-r3', title: 'Yuksalish: 1 500 XP', metric: 'xp', target: 1500, rewardXp: 120, badgeId: 'badge-gem', badgeName: 'Gavhar', emoji: '💎', rarity: 'rare' },
+  { id: 'q-r4', title: 'Jangovor Jangchi: 5 Battle', metric: 'battles', target: 5, rewardXp: 125, badgeId: 'badge-sword', badgeName: 'Jangchi', emoji: '⚔️', rarity: 'rare' },
+  { id: 'q-r5', title: 'Jamoa Yetakchisi: 4 Do‘st', metric: 'friends', target: 4, rewardXp: 120, badgeId: 'badge-friend', badgeName: 'Hamroh', emoji: '🛡️', rarity: 'rare' },
+  { id: 'q-r6', title: 'Ilk Daraxt Kubogi: 1 Kubok', metric: 'cups', target: 1, rewardXp: 150, badgeId: 'badge-r6', badgeName: 'Ilk Daraxt', emoji: '🌳', rarity: 'rare' },
+  { id: 'q-r7', title: 'Olti Sandiq: 6 ta Sandiq', metric: 'chests', target: 6, rewardXp: 130, badgeId: 'badge-r7', badgeName: 'Feruza', emoji: '🌊', rarity: 'rare' },
+  // Super Rare (7)
+  { id: 'q-sr1', title: 'Yigirma Ikki Dars: 22 Dars', metric: 'lessons', target: 22, rewardXp: 160, badgeId: 'badge-sr1', badgeName: 'Qalqon', emoji: '🔰', rarity: 'super-rare' },
+  { id: 'q-sr2', title: 'Kuchli Marra: 3 000 XP', metric: 'xp', target: 3000, rewardXp: 170, badgeId: 'badge-fire', badgeName: 'Alanga', emoji: '🔥', rarity: 'super-rare' },
+  { id: 'q-sr3', title: 'Libos Kolleksiyasi: 12 Kiyim', metric: 'outfits', target: 12, rewardXp: 175, badgeId: 'badge-sr3', badgeName: 'Xon-Atlas', emoji: '👘', rarity: 'super-rare' },
+  { id: 'q-sr4', title: 'Sarkarda: 9 ta Battle', metric: 'battles', target: 9, rewardXp: 185, badgeId: 'badge-sr4', badgeName: 'Arslon', emoji: '🦁', rarity: 'super-rare' },
+  { id: 'q-sr5', title: 'O‘sish Yo‘li: 2 ta Kubok', metric: 'cups', target: 2, rewardXp: 200, badgeId: 'badge-sr5', badgeName: 'Bambuk', emoji: '🎋', rarity: 'super-rare' },
+  { id: 'q-sr6', title: 'To‘qqiz Sandiq: 9 Sandiq', metric: 'chests', target: 9, rewardXp: 190, badgeId: 'badge-sr6', badgeName: 'Dovul', emoji: '🌪️', rarity: 'super-rare' },
+  { id: 'q-sr7', title: 'O‘n Ikki Marra: 12 Zadaniya', metric: 'quests', target: 12, rewardXp: 210, badgeId: 'badge-sr7', badgeName: 'Burgut', emoji: '🦅', rarity: 'super-rare' },
+  // Epic (7)
+  { id: 'q-e1', title: 'Bilimdon: 35 ta Dars', metric: 'lessons', target: 35, rewardXp: 230, badgeId: 'badge-owl', badgeName: 'Alloma', emoji: '🦉', rarity: 'epic' },
+  { id: 'q-e2', title: 'Besh Minglik: 5 500 XP', metric: 'xp', target: 5500, rewardXp: 240, badgeId: 'badge-eagle', badgeName: 'Lochin', emoji: '🪶', rarity: 'epic' },
+  { id: 'q-e3', title: 'Sadoqat: 7 ta Do‘st', metric: 'friends', target: 7, rewardXp: 240, badgeId: 'badge-e3', badgeName: 'Yulduzlar', emoji: '✨', rarity: 'epic' },
+  { id: 'q-e4', title: 'Besh Kubok Sohibi: 5 Kubok', metric: 'cups', target: 5, rewardXp: 260, badgeId: 'badge-e4', badgeName: 'Rasadxona', emoji: '🔭', rarity: 'epic' },
+  { id: 'q-e5', title: 'Epik Garderob: 20 ta Kiyim', metric: 'outfits', target: 20, rewardXp: 260, badgeId: 'badge-tailor', badgeName: 'Zardo‘z', emoji: '🎭', rarity: 'epic' },
+  { id: 'q-e6', title: 'O‘n Besh Jangi: 15 Battle', metric: 'battles', target: 15, rewardXp: 280, badgeId: 'badge-e6', badgeName: 'Ametist', emoji: '🔮', rarity: 'epic' },
+  { id: 'q-e7', title: 'To‘qqiz Ming: 9 000 XP', metric: 'xp', target: 9000, rewardXp: 300, badgeId: 'badge-e7', badgeName: 'Hilol Oy', emoji: '🌙', rarity: 'epic' },
+  // Mythic (6)
+  { id: 'q-m1', title: 'Ellik Besh Dars: 55 Dars', metric: 'lessons', target: 55, rewardXp: 320, badgeId: 'badge-castle', badgeName: 'Qal’a', emoji: '🏰', rarity: 'mythic' },
+  { id: 'q-m2', title: 'O‘n Besh Sandiq: 15 Sandiq', metric: 'chests', target: 15, rewardXp: 340, badgeId: 'badge-m2', badgeName: 'Vulqon', emoji: '🌋', rarity: 'mythic' },
+  { id: 'q-m3', title: 'Mifik Jang: 25 ta Battle', metric: 'battles', target: 25, rewardXp: 360, badgeId: 'badge-shield-gold', badgeName: 'Sarkarda', emoji: '☄️', rarity: 'mythic' },
+  { id: 'q-m4', title: 'O‘n Kubok: 10 ta Kubok', metric: 'cups', target: 10, rewardXp: 380, badgeId: 'badge-trophy', badgeName: 'G‘olib', emoji: '🏆', rarity: 'mythic' },
+  { id: 'q-m5', title: 'Yigirma Bir Ming: 21 000 XP', metric: 'xp', target: 21000, rewardXp: 400, badgeId: 'badge-m5', badgeName: 'Feniks', emoji: '🐦‍🔥', rarity: 'mythic' },
+  { id: 'q-m6', title: 'Yigirma Besh: 25 Zadaniya', metric: 'quests', target: 25, rewardXp: 420, badgeId: 'badge-m6', badgeName: 'Yoqut', emoji: '❤️‍🔥', rarity: 'mythic' },
+  // Legendary (6)
+  { id: 'q-l1', title: 'Sakson Besh Dars: 85 Dars', metric: 'lessons', target: 85, rewardXp: 450, badgeId: 'badge-l1', badgeName: 'Imperator', emoji: '🎖️', rarity: 'legendary' },
+  { id: 'q-l2', title: 'O‘ttiz Besh Kiyim: 35 Kiyim', metric: 'outfits', target: 35, rewardXp: 460, badgeId: 'badge-l2', badgeName: 'Zafar', emoji: '🥇', rarity: 'legendary' },
+  { id: 'q-l3', title: 'Qirq Besh Ming: 45 000 XP', metric: 'xp', target: 45000, rewardXp: 480, badgeId: 'badge-dragon', badgeName: 'Afsona', emoji: '🐉', rarity: 'legendary' },
+  { id: 'q-l4', title: 'O‘n Sakkiz Kubok: 18 Kubok', metric: 'cups', target: 18, rewardXp: 500, badgeId: 'badge-crown-leg', badgeName: 'Sulton Toji', emoji: '🌞', rarity: 'legendary' },
+  { id: 'q-l5', title: 'Qirq Battle: 40 ta Battle', metric: 'battles', target: 40, rewardXp: 520, badgeId: 'badge-l5', badgeName: 'Oltin Qanot', emoji: '🦚', rarity: 'legendary' },
+  { id: 'q-l6', title: 'O‘ttiz Besh: 35 Zadaniya', metric: 'quests', target: 35, rewardXp: 550, badgeId: 'badge-l6', badgeName: 'Quyosh', emoji: '☀️', rarity: 'legendary' },
+  // Divine (5)
+  { id: 'q-d1', title: 'Yuz Qirq Dars: 140 Dars', metric: 'lessons', target: 140, rewardXp: 600, badgeId: 'badge-d1', badgeName: 'Farishta', emoji: '🪽', rarity: 'divine' },
+  { id: 'q-d2', title: 'Yigirma Besh Sandiq: 25 Sandiq', metric: 'chests', target: 25, rewardXp: 650, badgeId: 'badge-d2', badgeName: 'Galaktika', emoji: '🌌', rarity: 'divine' },
+  { id: 'q-d3', title: 'Mutlaq Ustunlik: 75 000 XP', metric: 'xp', target: 75000, rewardXp: 750, badgeId: 'badge-d3', badgeName: 'Koinot', emoji: '🌠', rarity: 'divine' },
+  { id: 'q-d4', title: 'Barcha Kuboklar: 30 Kubok', metric: 'cups', target: 30, rewardXp: 900, badgeId: 'badge-divine', badgeName: 'Ilohiy Nur', emoji: '🌟', rarity: 'divine' },
+  { id: 'q-d5', title: 'Ilohiy Cho‘qqi: 48 Zadaniya', metric: 'quests', target: 48, rewardXp: 1200, badgeId: 'badge-divine-phoenix', badgeName: 'Ilohiy Simurg‘', emoji: '👑', rarity: 'divine' },
+];
 
-export const ALL_BADGE_ICONS: BadgeIconItem[] = (() => {
-  const result: BadgeIconItem[] = [];
-  const usedIds = new Set<string>();
-
-  for (const q of CORE_QUESTS) {
-    if (!usedIds.has(q.rewardBadge.id)) {
-      usedIds.add(q.rewardBadge.id);
-      result.push(q.rewardBadge);
-    }
-  }
-
-  const rarities: CupRarity[] = [
-    'common',
-    'uncommon',
-    'rare',
-    'super-rare',
-    'epic',
-    'mythic',
-    'legendary',
-    'divine',
-  ];
-
-  // Generate 130 unique icons per rarity tier (13 adjectives * 10 nouns * 8 tiers = 1,040 generated + quest badges = 1,058 total!)
-  for (const rarity of rarities) {
-    const bp = BADGE_TIER_BLUEPRINTS[rarity];
-    const xpCost = BADGE_XP_COST_BY_RARITY[rarity];
-    let idx = 0;
-    for (let a = 0; a < bp.adjectives.length; a++) {
-      for (let n = 0; n < bp.nouns.length; n++) {
-        idx++;
-        const id = `badge-${rarity}-${idx}`;
-        if (usedIds.has(id)) continue;
-        usedIds.add(id);
-        const emoji = bp.emojis[(a * 7 + n * 3) % bp.emojis.length];
-        result.push({
-          id,
-          name: `${bp.adjectives[a]} ${bp.nouns[n]}`,
-          emoji,
-          rarity,
-          xpCost,
-          description: `${bp.descPrefix} (#${idx})`,
-        });
-      }
-    }
-  }
-
-  return result;
-})();
-
-const QUEST_REWARD_XP_BY_RARITY: Record<CupRarity, number> = {
-  common: 20,
-  uncommon: 35,
-  rare: 60,
-  'super-rare': 90,
-  epic: 140,
-  mythic: 210,
-  legendary: 320,
-  divine: 500,
-};
-
-const QUEST_METRIC_RANGES: Record<
-  CupRarity,
-  Record<QuestDefinition['metric'], [number, number]>
-> = {
-  common: { lessons: [1, 8], xp: [15, 250], chests: [1, 3], outfits: [1, 4], friends: [1, 2], battles: [1, 2], cups: [1, 1], quests: [1, 5] },
-  uncommon: { lessons: [4, 18], xp: [150, 700], chests: [2, 6], outfits: [2, 10], friends: [1, 3], battles: [2, 5], cups: [1, 1], quests: [4, 20] },
-  rare: { lessons: [10, 35], xp: [600, 2200], chests: [4, 12], outfits: [6, 24], friends: [2, 5], battles: [3, 9], cups: [1, 2], quests: [12, 55] },
-  'super-rare': { lessons: [20, 60], xp: [1800, 5500], chests: [8, 20], outfits: [14, 42], friends: [3, 8], battles: [6, 16], cups: [1, 4], quests: [35, 110] },
-  epic: { lessons: [35, 95], xp: [4000, 12000], chests: [14, 32], outfits: [25, 70], friends: [5, 14], battles: [12, 28], cups: [2, 7], quests: [75, 210] },
-  mythic: { lessons: [60, 145], xp: [9000, 26000], chests: [22, 52], outfits: [45, 110], friends: [8, 20], battles: [20, 48], cups: [4, 13], quests: [150, 380] },
-  legendary: { lessons: [95, 220], xp: [22000, 56000], chests: [35, 80], outfits: [75, 165], friends: [12, 28], battles: [35, 78], cups: [8, 21], quests: [280, 650] },
-  divine: { lessons: [150, 340], xp: [45000, 90000], chests: [55, 120], outfits: [110, 224], friends: [15, 45], battles: [55, 115], cups: [14, 30], quests: [480, 950] },
-};
-
-function formatGeneratedQuestDesc(metric: QuestDefinition['metric'], target: number): { titlePrefix: string; desc: string } {
+function buildHardQuestDesc(metric: QuestDefinition['metric'], target: number): string {
   switch (metric) {
-    case 'lessons':
-      return { titlePrefix: 'Darslar', desc: `${target.toLocaleString()} ta dars/mashqni muvaffaqiyatli yakunlang.` };
-    case 'xp':
-      return { titlePrefix: 'XP Marra', desc: `Jami ${target.toLocaleString()} XP to‘plang.` };
-    case 'chests':
-      return { titlePrefix: 'Sandiqlar', desc: `${target.toLocaleString()} ta sehrli sandiqni oching.` };
-    case 'outfits':
-      return { titlePrefix: 'Garderob', desc: `${target.toLocaleString()} ta milliy kiyim yoki skin oching.` };
-    case 'friends':
-      return { titlePrefix: 'Do‘stlik', desc: `${target.toLocaleString()} ta do‘st orttiring.` };
-    case 'battles':
-      return { titlePrefix: 'Battle', desc: `Do‘stlar bilan ${target.toLocaleString()} ta Battle o‘tkazing.` };
-    case 'cups':
-      return { titlePrefix: 'Kuboklar', desc: `Kamida ${target.toLocaleString()} ta Kubokni yuting.` };
-    case 'quests':
-      return { titlePrefix: 'Zadaniyalar', desc: `${target.toLocaleString()} ta zadaniyani topshiring.` };
+    case 'lessons': return `${target.toLocaleString()} ta dars/mashqni muvaffaqiyatli yakunlang.`;
+    case 'xp': return `Jami ${target.toLocaleString()} XP to‘plang.`;
+    case 'chests': return `${target.toLocaleString()} ta sehrli sandiqni oching.`;
+    case 'outfits': return `Garderobdan ${target.toLocaleString()} ta kiyim yoki skin oching.`;
+    case 'friends': return `${target.toLocaleString()} ta do‘st qo‘shing.`;
+    case 'battles': return `Do‘stlar bilan ${target.toLocaleString()} ta Battle o‘tkazing.`;
+    case 'cups': return `Kamida ${target.toLocaleString()} ta Kubokni yuting.`;
+    case 'quests': return `${target.toLocaleString()} ta qiyin zadaniyani bajaring.`;
   }
 }
 
-export const QUEST_CATALOG: QuestDefinition[] = (() => {
-  const quests: QuestDefinition[] = [...CORE_QUESTS];
-  const coveredBadges = new Set(CORE_QUESTS.map((q) => q.rewardBadge.id));
-  const lastTargetByMetric: Record<QuestDefinition['metric'], number> = {
-    lessons: 5,
-    xp: 1500,
-    chests: 1,
-    outfits: 10,
-    friends: 1,
-    battles: 5,
-    cups: 1,
-    quests: 8,
-  };
-  for (const cq of CORE_QUESTS) {
-    lastTargetByMetric[cq.metric] = Math.max(lastTargetByMetric[cq.metric], cq.target);
-  }
-  // Reset starting thresholds for generated Common -> Divine quests so every generated quest has a clean strictly ascending target
-  const generatedStartByMetric: Record<QuestDefinition['metric'], number> = {
-    lessons: 2,
-    xp: 80,
-    chests: 2,
-    outfits: 2,
-    friends: 2,
-    battles: 2,
-    cups: 1,
-    quests: 1,
-  };
-  const tierCounters: Record<CupRarity, number> = {
-    common: 0,
-    uncommon: 0,
-    rare: 0,
-    'super-rare': 0,
-    epic: 0,
-    mythic: 0,
-    legendary: 0,
-    divine: 0,
-  };
-  const allMetrics: QuestDefinition['metric'][] = [
-    'lessons',
-    'xp',
-    'chests',
-    'outfits',
-    'friends',
-    'battles',
-    'cups',
-    'quests',
-  ];
+export const ALL_BADGE_ICONS: BadgeIconItem[] = HARD_FIFTY_SPEC.map((item) => ({
+  id: item.badgeId,
+  name: item.badgeName,
+  emoji: item.emoji,
+  rarity: item.rarity,
+  xpCost: BADGE_XP_COST_BY_RARITY[item.rarity],
+  description: `${CUP_TIER_META[item.rarity].label} darajadagi maxsus ikonka (${item.title}).`,
+}));
 
-  for (const badge of ALL_BADGE_ICONS) {
-    if (coveredBadges.has(badge.id)) continue;
-    coveredBadges.add(badge.id);
-
-    const tierIdx = tierCounters[badge.rarity];
-    tierCounters[badge.rarity] = tierIdx + 1;
-
-    let metric = allMetrics[tierIdx % allMetrics.length];
-    if ((badge.rarity === 'common' || badge.rarity === 'uncommon') && metric === 'cups') {
-      metric = tierIdx % 2 === 0 ? 'lessons' : 'xp';
-    }
-
-    const [minT, maxT] = QUEST_METRIC_RANGES[badge.rarity][metric];
-    const progressRatio = tierIdx / 129;
-    const rawTarget = Math.round(minT + (maxT - minT) * progressRatio);
-    const minStep = metric === 'xp' ? 30 : 1;
-    const floorTarget = generatedStartByMetric[metric];
-    const roundedTarget =
-      metric === 'xp' ? Math.max(80, Math.round(rawTarget / 10) * 10) : Math.max(1, rawTarget);
-    const target = Math.max(floorTarget, roundedTarget);
-    generatedStartByMetric[metric] = target + minStep;
-    const { titlePrefix, desc } = formatGeneratedQuestDesc(metric, target);
-
-    quests.push({
-      id: `q-${badge.id}`,
-      title: `${titlePrefix}: ${badge.name}`,
-      description: desc,
-      metric,
-      target,
-      rewardXp: QUEST_REWARD_XP_BY_RARITY[badge.rarity],
-      rewardBadge: badge,
-    });
-  }
-
-  return quests;
-})();
+export const QUEST_CATALOG: QuestDefinition[] = HARD_FIFTY_SPEC.map((item, idx) => ({
+  id: item.id,
+  title: item.title,
+  description: buildHardQuestDesc(item.metric, item.target),
+  metric: item.metric,
+  target: item.target,
+  rewardXp: item.rewardXp,
+  rewardBadge: ALL_BADGE_ICONS[idx],
+}));
 
 export function unlockBadgeIdsInState(badgeIds: string[]): QuestPlayerState {
   const s = getQuestPlayerState();

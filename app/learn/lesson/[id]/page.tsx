@@ -99,6 +99,7 @@ export default function LessonPlayerPage() {
   const { t } = useTranslation();
 
   const modeParam = (searchParams.get('mode') as GameMode) || 'normal';
+  const stepKeyParam = searchParams.get('stepKey');
   const gameMode = GAME_MODES[modeParam] || GAME_MODES.normal;
 
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -191,7 +192,17 @@ export default function LessonPlayerPage() {
           }
         }
 
-        const orderedPool = [...unseenInLesson, ...sameLevelExtra, ...alreadySeenInLesson];
+        const orderedPool = [...unseenInLesson, ...sameLevelExtra, ...alreadySeenInLesson].map((ex) => {
+          if (Array.isArray(ex.options) && ex.options.length > 1) {
+            const shuffled = [...ex.options];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return { ...ex, options: shuffled };
+          }
+          return ex;
+        });
         const targetCount = Math.min(gameMode.questionCount, orderedPool.length);
         const configuredLesson: Lesson = {
           ...lessonData,
@@ -298,10 +309,11 @@ export default function LessonPlayerPage() {
     if (accuracy >= 0.95) stars = 3;
 
     // 1. Direct Atomic LocalStorage Save (Guaranteed persistence on Vercel & Client)
+    const completionKey = stepKeyParam || lesson.id;
     const finalProg = awardLearnXp(
       bonusXp,
       {
-        [lesson.id]: {
+        [completionKey]: {
           stars,
           completedAt: new Date().toISOString(),
         },

@@ -38,6 +38,7 @@ import {
   getWardrobeState,
   getQuestPlayerState,
   grantAdminFullAccess,
+  switchActiveUserStorage,
   AvatarLoadout,
 } from '@/lib/gamification';
 import { readLocalProgressSafe } from '@/lib/learn-xp';
@@ -185,6 +186,11 @@ function loadSavedAccounts(): Record<string, unknown>[] {
 
 function saveProfile(profile: Record<string, unknown>) {
   if (typeof window !== 'undefined') {
+    const isAdminAcct =
+      Boolean(profile.isAdmin) ||
+      String(profile.id || '') === 'user-doniyor-admin' ||
+      String(profile.email || '').toLowerCase() === 'd2o0n1i2y1o3r@gmail.com';
+    switchActiveUserStorage(String(profile.id || ''), isAdminAcct);
     localStorage.setItem('ielts_user_profile', JSON.stringify(profile));
     rememberAccountInHistory(profile);
     window.dispatchEvent(new Event('ielts_auth_changed'));
@@ -441,6 +447,7 @@ export default function AuthPage() {
     if (confirm("Hisobingizdan chiqmoqchimisiz?")) {
       if (typeof window !== 'undefined') {
         if (existingProfile) rememberAccountInHistory(existingProfile);
+        switchActiveUserStorage(null, false);
         localStorage.removeItem('ielts_user_profile');
         localStorage.removeItem('ieltsprep_admin_session');
         window.dispatchEvent(new Event('ielts_auth_changed'));
@@ -554,7 +561,15 @@ export default function AuthPage() {
 
   const handleStartFresh = () => {
     if (existingProfile) rememberAccountInHistory(existingProfile);
+    switchActiveUserStorage(null, false);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('ielts_user_profile');
+      localStorage.removeItem('ieltsprep_admin_session');
+      window.dispatchEvent(new Event('ielts_auth_changed'));
+    }
     setSavedAccounts(loadSavedAccounts());
+    setExistingProfile(null);
+    setLiveXp(0);
     setNickname('');
     setOverallLevel(null);
     setTargetBand(null);

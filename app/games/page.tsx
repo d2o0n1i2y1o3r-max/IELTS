@@ -176,6 +176,7 @@ export default function GamesPage() {
   // Match state
   const [selectedBasic, setSelectedBasic] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [failedPairIds, setFailedPairIds] = useState<string[]>([]);
   const [matchError, setMatchError] = useState(false);
 
   // Blitz state
@@ -239,8 +240,13 @@ export default function GamesPage() {
 
       const key = `${nr}-${nc}`;
       if (cell === 'K' && !openedGates.includes(key)) {
-        const quiz = GATE_QUESTIONS[(nr * 3 + nc + mazeLevelIdx + openedGates.length) % GATE_QUESTIONS.length];
-        setPendingGate({ r: nr, c: nc, quiz });
+        const baseQuiz = GATE_QUESTIONS[(nr * 3 + nc + mazeLevelIdx + openedGates.length) % GATE_QUESTIONS.length];
+        const shuffledOpts = [...baseQuiz.options];
+        for (let i = shuffledOpts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledOpts[i], shuffledOpts[j]] = [shuffledOpts[j], shuffledOpts[i]];
+        }
+        setPendingGate({ r: nr, c: nc, quiz: { ...baseQuiz, options: shuffledOpts } });
         return;
       }
 
@@ -318,8 +324,17 @@ export default function GamesPage() {
     []
   );
 
+  const blitzShuffledOpts = useMemo(() => {
+    const opts = [...BLITZ_QUESTIONS[blitzIdx].opts];
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = (i * 3 + blitzIdx * 5 + 1) % (i + 1);
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    return opts;
+  }, [blitzIdx]);
+
   const handleMatchAcademic = (pairId: string) => {
-    if (!selectedBasic || matchedIds.includes(pairId)) return;
+    if (!selectedBasic || matchedIds.includes(pairId) || failedPairIds.includes(selectedBasic)) return;
     if (selectedBasic === pairId) {
       const next = [...matchedIds, pairId];
       setMatchedIds(next);
@@ -329,11 +344,13 @@ export default function GamesPage() {
         showToast('🃏 Barcha C1/C2 sinonimlar topildi! +30 XP!');
       }
     } else {
+      setFailedPairIds((prev) => (prev.includes(selectedBasic) ? prev : [...prev, selectedBasic]));
       setMatchError(true);
+      showToast('❌ Xato juftlik! Bu so‘zni endi tuzatib bo‘lmaydi.');
       setTimeout(() => {
         setMatchError(false);
         setSelectedBasic(null);
-      }, 500);
+      }, 450);
     }
   };
 
@@ -482,7 +499,7 @@ export default function GamesPage() {
                     return (
                       <div
                         key={key}
-                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-sm sm:text-base font-black transition ${
+                        className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-xs sm:text-base font-black transition ${
                           isPlayer
                             ? 'bg-orange-500 text-white scale-105 shadow-md ring-2 ring-amber-300'
                             : cell === '#'
@@ -710,36 +727,40 @@ export default function GamesPage() {
               type="button"
               onClick={() => {
                 setMatchedIds([]);
+                setFailedPairIds([]);
                 setSelectedBasic(null);
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer shrink-0"
             >
               Qayta boshlash
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
             <div className="space-y-2.5">
               {SYNONYM_PAIRS.map((p) => {
                 const done = matchedIds.includes(p.id);
+                const failed = failedPairIds.includes(p.id);
                 const active = selectedBasic === p.id;
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    disabled={done}
+                    disabled={done || failed}
                     onClick={() => setSelectedBasic(p.id)}
-                    className={`w-full p-3.5 rounded-2xl border text-left font-black text-sm transition cursor-pointer ${
+                    className={`w-full p-2.5 sm:p-3.5 rounded-2xl border text-left font-black text-xs sm:text-sm transition ${
                       done
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500 cursor-default'
+                        : failed
+                        ? 'bg-rose-500/15 border-rose-500/50 text-rose-500 opacity-80 cursor-not-allowed'
                         : active
                         ? matchError
                           ? 'bg-rose-500/20 border-rose-500 text-rose-500'
-                          : 'bg-brand-500 text-white border-brand-500 shadow'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                          : 'bg-brand-500 text-white border-brand-500 shadow cursor-pointer'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 cursor-pointer'
                     }`}
                   >
-                    {p.basic} {done && '✓'}
+                    {p.basic} {done && '✓'} {failed && '❌ Xato'}
                   </button>
                 );
               })}
@@ -754,7 +775,7 @@ export default function GamesPage() {
                     type="button"
                     disabled={done || !selectedBasic}
                     onClick={() => handleMatchAcademic(p.id)}
-                    className={`w-full p-3.5 rounded-2xl border text-left font-black text-sm transition cursor-pointer ${
+                    className={`w-full p-2.5 sm:p-3.5 rounded-2xl border text-left font-black text-xs sm:text-sm transition cursor-pointer ${
                       done
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
                         : 'bg-slate-50 dark:bg-slate-800 hover:border-amber-500 border-slate-200 dark:border-slate-700'
@@ -790,7 +811,7 @@ export default function GamesPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {BLITZ_QUESTIONS[blitzIdx].opts.map((opt) => (
+            {blitzShuffledOpts.map((opt) => (
               <button
                 key={opt}
                 type="button"

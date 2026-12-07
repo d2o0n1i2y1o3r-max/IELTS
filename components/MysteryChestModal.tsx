@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Trophy, X, Zap, Crown, Flame, Puzzle, Star } from 'lucide-react';
-import { awardLearnXp, readStoredUserSafe } from '@/lib/learn-xp';
+import { awardLearnXp, readLocalProgressSafe, readStoredUserSafe } from '@/lib/learn-xp';
 import { addPuzzlePiecesFromChest, OutfitItem } from '@/lib/gamification';
 
 export type ChestRarity =
@@ -249,6 +249,13 @@ export default function MysteryChestModal({
     const config = RARITY_CONFIGS[rarity];
     const storedUser = readStoredUserSafe();
     const effectiveUserId = storedUser?.id || userId || 'user-default';
+
+    // Guard against re-claiming an already opened chest
+    const existingProg = readLocalProgressSafe(effectiveUserId);
+    if (chestId && existingProg.completedLessons?.[`chest-${chestId}`]) {
+      onClose();
+      return;
+    }
 
     awardLearnXp(
       config.xp,

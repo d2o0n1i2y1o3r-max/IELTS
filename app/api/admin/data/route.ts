@@ -6,8 +6,10 @@ import { isBlockedRemovedUser } from '@/lib/blocked-users';
 
 const DATA_FILE = path.join(process.cwd(), 'data', 'admin-data.json');
 const USERS_FILE = path.join(process.cwd(), 'data', 'users.json');
+const SOCIAL_FILE = path.join(process.cwd(), 'data', 'social-data.json');
 const TMP_DATA_FILE = path.join(os.tmpdir(), 'ieltsprep-admin-data.json');
 const TMP_USERS_FILE = path.join(os.tmpdir(), 'ieltsprep-users.json');
+const TMP_SOCIAL_FILE = path.join(os.tmpdir(), 'ieltsprep-social-data.json');
 
 interface AdminStore {
   users: any[];
@@ -235,6 +237,24 @@ export async function POST(request: Request) {
       });
       if (filteredReg.length !== regUsers.length) {
         saveRegisteredUsers(filteredReg);
+      }
+
+      // Also purge deleted user from social-data.json & /tmp social store so Friends never shows deleted accounts
+      for (const sPath of [SOCIAL_FILE, TMP_SOCIAL_FILE]) {
+        try {
+          if (fs.existsSync(sPath)) {
+            const sJson = JSON.parse(fs.readFileSync(sPath, 'utf-8') || '{}');
+            if (sJson.profiles && userId) delete sJson.profiles[userId];
+            if (sJson.friendships && userId) delete sJson.friendships[userId];
+            for (const uid of Object.keys(sJson.friendships || {})) {
+              sJson.friendships[uid] = (sJson.friendships[uid] || []).filter((fid: string) => fid !== userId);
+            }
+            sJson.friendRequests = (sJson.friendRequests || []).filter(
+              (r: any) => r.from !== userId && r.to !== userId
+            );
+            fs.writeFileSync(sPath, JSON.stringify(sJson, null, 2), 'utf-8');
+          }
+        } catch {}
       }
 
       if (!ok) {

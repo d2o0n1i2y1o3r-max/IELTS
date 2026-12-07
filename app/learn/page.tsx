@@ -112,8 +112,9 @@ export default function LearnPage() {
   const [activeChestId, setActiveChestId] = useState<string | null>(null);
   const [activeTheoryUnit, setActiveTheoryUnit] = useState<Unit | null>(null);
   const [pendingLessonId, setPendingLessonId] = useState<string | null>(null);
+  const [pendingStepKey, setPendingStepKey] = useState<string | null>(null);
   const [lockToast, setLockToast] = useState<string | null>(null);
-  const [gameModeTarget, setGameModeTarget] = useState<{ id: string; title: string } | null>(null);
+  const [gameModeTarget, setGameModeTarget] = useState<{ id: string; stepKey: string; title: string } | null>(null);
   const [chapterPage, setChapterPage] = useState<number>(0); // 5 chapters x 10 topics = 50 topics
   const [showCupsModal, setShowCupsModal] = useState(false);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
@@ -236,8 +237,8 @@ export default function LearnPage() {
   const filteredUnits = filteredUnitsAll.slice(safeChapter * 10, (safeChapter + 1) * 10);
   const cupsInfo = getCupsProgress(currentXp);
 
-  const getStars = (lessonId: string) => {
-    return progress?.completedLessons?.[lessonId]?.stars || 0;
+  const getStars = (stepKey: string) => {
+    return progress?.completedLessons?.[stepKey]?.stars || 0;
   };
 
   const isChestOpened = (chestKey: string) => {
@@ -245,6 +246,12 @@ export default function LearnPage() {
   };
 
   const handleOpenChest = (chestKey: string, canOpen: boolean) => {
+    if (isChestOpened(chestKey)) {
+      showLockMessage(
+        "✅ Bu sandiq allaqachon ochilgan! Har bir sandiq faqat 1 marta ochiladi."
+      );
+      return;
+    }
     if (!canOpen) {
       showLockMessage(
         "🔒 Sandiq hali qulflangan! Sandiqqa yetib borish uchun oldingi 4 ta mashqni bajaring."
@@ -259,34 +266,38 @@ export default function LearnPage() {
     setProgress(readLocalProgressSafe(progress?.userId || 'user-default'));
   };
 
-  const handleNodeClick = (lessonId: string, unit: Unit, isUnlocked: boolean) => {
+  const handleNodeClick = (lessonId: string, stepKey: string, unit: Unit, isUnlocked: boolean) => {
     if (!isUnlocked) {
       showLockMessage("🔒 Ushbu mashq qulflangan! Avval oldingi mashqni yakunlang.");
       return;
     }
     setPendingLessonId(lessonId);
+    setPendingStepKey(stepKey);
     setActiveTheoryUnit(unit);
   };
 
   const handleStartExercise = () => {
     if (pendingLessonId) {
       const target = pendingLessonId;
+      const stepKey = pendingStepKey || target;
       const lessonObj = lessons.find((l) => l.id === target);
       const title = lessonObj?.title || 'IELTS Mashg\'ulot';
 
       setPendingLessonId(null);
+      setPendingStepKey(null);
       setActiveTheoryUnit(null);
 
       // Open Game Mode selector (Oddiy, Oltin, Olmos)
-      setGameModeTarget({ id: target, title });
+      setGameModeTarget({ id: target, stepKey, title });
     }
   };
 
   const handleLaunchWithMode = (mode: GameMode) => {
     if (gameModeTarget) {
       const lessonId = gameModeTarget.id;
+      const stepKey = gameModeTarget.stepKey;
       setGameModeTarget(null);
-      router.push(`/learn/lesson/${lessonId}?mode=${mode}`);
+      router.push(`/learn/lesson/${lessonId}?mode=${mode}&stepKey=${encodeURIComponent(stepKey)}`);
     }
   };
 
@@ -570,10 +581,12 @@ export default function LearnPage() {
 
               if (stepIdx === 9) {
                 const targetLesson = unitLessons[unitLessons.length - 1] || unitLessons[0];
-                const stars = targetLesson ? getStars(targetLesson.id) : 0;
+                const stepKey = `${unit.id}::s-${stepIdx}`;
+                const stars = targetLesson ? getStars(stepKey) : 0;
                 return {
                   type: 'trophy' as const,
                   index: stepIdx,
+                  stepKey,
                   lesson: targetLesson,
                   stars,
                   title: `${unit.topic} - Imtihon`,
@@ -582,11 +595,13 @@ export default function LearnPage() {
 
               const lessonOffset = stepIdx > 4 ? stepIdx - 1 : stepIdx;
               const lesson = unitLessons[lessonOffset % (unitLessons.length || 1)] || unitLessons[0];
-              const stars = lesson ? getStars(lesson.id) : 0;
+              const stepKey = `${unit.id}::s-${stepIdx}`;
+              const stars = lesson ? getStars(stepKey) : 0;
 
               return {
                 type: 'lesson' as const,
                 index: stepIdx,
+                stepKey,
                 lesson,
                 stars,
                 title: lesson?.title || `Mashq ${stepIdx + 1}`,
@@ -686,19 +701,20 @@ export default function LearnPage() {
 
                       // 1. CHEST NODE (Checkpoint 5)
                       if (step.type === 'chest') {
-                        const canOpen = areLessonsBeforeChestDone || adminUnlocked;
+                        const canOpen = (areLessonsBeforeChestDone || adminUnlocked) && !step.opened;
                         return (
                           <div
                             key={`chest-${sIdx}`}
-                            className="flex justify-center transition-all duration-300"
-                            style={{ transform: `translateX(${offsetPx}px)` }}
+                            className="flex justify-center transition-all duration-300 translate-x-[calc(var(--tx)*0.45)] sm:translate-x-[var(--tx)]"
+                            style={{ '--tx': `${offsetPx}px` } as React.CSSProperties}
                           >
                             <button
                               type="button"
+                              disabled={step.opened}
                               onClick={() => handleOpenChest(step.chestKey, canOpen)}
                               className={`relative group flex flex-col items-center transition-transform active:scale-95 ${
                                 step.opened
-                                  ? 'opacity-80'
+                                  ? 'opacity-80 cursor-not-allowed'
                                   : canOpen
                                   ? 'hover:scale-110 cursor-pointer'
                                   : 'opacity-60 cursor-not-allowed'
@@ -753,14 +769,14 @@ export default function LearnPage() {
                         return (
                           <div
                             key={`trophy-${sIdx}`}
-                            className="flex justify-center transition-all duration-300"
-                            style={{ transform: `translateX(${offsetPx}px)` }}
+                            className="flex justify-center transition-all duration-300 translate-x-[calc(var(--tx)*0.45)] sm:translate-x-[var(--tx)]"
+                            style={{ '--tx': `${offsetPx}px` } as React.CSSProperties}
                           >
                             <button
                               type="button"
                               onClick={() => {
                                 if (step.lesson) {
-                                  handleNodeClick(step.lesson.id, unit, unlocked);
+                                  handleNodeClick(step.lesson.id, step.stepKey, unit, unlocked);
                                 }
                               }}
                               className={`relative group flex flex-col items-center transition-transform active:scale-95 ${
@@ -797,8 +813,8 @@ export default function LearnPage() {
                       return (
                         <div
                           key={`lesson-${sIdx}`}
-                          className="flex justify-center relative transition-all duration-300"
-                          style={{ transform: `translateX(${offsetPx}px)` }}
+                          className="flex justify-center relative transition-all duration-300 translate-x-[calc(var(--tx)*0.45)] sm:translate-x-[var(--tx)]"
+                          style={{ '--tx': `${offsetPx}px` } as React.CSSProperties}
                         >
                           {/* Active "START" Speech Bubble */}
                           {isActive && (
@@ -814,7 +830,7 @@ export default function LearnPage() {
                             type="button"
                             onClick={() => {
                               if (step.lesson) {
-                                handleNodeClick(step.lesson.id, unit, unlocked);
+                                handleNodeClick(step.lesson.id, step.stepKey, unit, unlocked);
                               }
                             }}
                             className={`relative group flex flex-col items-center transition-transform active:scale-95 ${

@@ -14,13 +14,15 @@ interface SocialStore {
   profiles: Record<string, any>;
   friendships: Record<string, string[]>;
   friendRequests: Array<{ from: string; to: string; createdAt: string }>;
-  messages: Array<{ id: string; from: string; to: string; text: string; createdAt: string }>;
+  messages: Array<{ id: string; from: string; to: string; text: string; createdAt: string; readAt?: string | null }>;
   battles: Array<{
     id: string;
     challengerId: string;
     challengerName: string;
     opponentId: string;
     opponentName: string;
+    joinedIds?: string[];
+    startedAt?: string | null;
     questions: any[];
     submissions: Record<
       string,
@@ -91,7 +93,13 @@ function saveSocialStore(store: SocialStore) {
 function getDirectoryUsers(store: SocialStore) {
   const map = new Map<string, any>();
 
-  const adminJson = readJson(TMP_ADMIN_FILE) || readJson(ADMIN_FILE) || { users: [] };
+  let adminJson = readJson(ADMIN_FILE) || { users: [] };
+  const tmpAdmin = readJson(TMP_ADMIN_FILE);
+  if (tmpAdmin && fs.existsSync(TMP_ADMIN_FILE)) {
+    const tTime = fs.statSync(TMP_ADMIN_FILE).mtimeMs;
+    const lTime = fs.existsSync(ADMIN_FILE) ? fs.statSync(ADMIN_FILE).mtimeMs : 0;
+    if (tTime >= lTime) adminJson = tmpAdmin;
+  }
   for (const u of adminJson.users || []) {
     if (!u.id || u.isDemo || u.plan === 'demo') continue;
     map.set(u.id, {
@@ -153,12 +161,19 @@ function pick20TestQuestions() {
       }
     }
   }
-  // Shuffle Fisher-Yates & take 20
+  // Shuffle Fisher-Yates & take 20, also shuffling each question's options
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, 20);
+  return pool.slice(0, 20).map((ex) => {
+    const opts = [...(ex.options || [])];
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    return { ...ex, options: opts };
+  });
 }
 
 export async function GET(request: Request) {
@@ -205,6 +220,26 @@ export async function GET(request: Request) {
       .filter((b) => b.challengerId === userId || b.opponentId === userId)
       .slice(0, 20);
 
+    const unreadByFriend: Record<string, number> = {};
+    let totalUnreadMessages = 0;
+    let latestUnreadMessage: { id: string; from: string; fromName: string; text: string; createdAt: string } | null = null;
+    if (userId) {
+      for (const m of store.messages || []) {
+        if (m.to === userId && !m.readAt) {
+          unreadByFriend[m.from] = (unreadByFriend[m.from] || 0) + 1;
+          totalUnreadMessages += 1;
+          const sender = userMap.get(m.from);
+          latestUnreadMessage = {
+            id: m.id,
+            from: m.from,
+            fromName: sender?.name || 'Do‘st',
+            text: m.text,
+            createdAt: m.createdAt,
+          };
+        }
+      }
+    }
+
     return NextResponse.json({
       searchResults,
       friends,
@@ -212,6 +247,9 @@ export async function GET(request: Request) {
       outgoingRequestIds,
       messages,
       battles,
+      unreadByFriend,
+      totalUnreadMessages,
+      latestUnreadMessage,
     });
   } catch (err) {
     console.error('[social/GET]', err);
@@ -313,6 +351,7 @@ export async function POST(request: Request) {
         to,
         text: String(text).trim().slice(0, 800),
         createdAt: new Date().toISOString(),
+        readAt: null,
       };
       store.messages.push(msg);
       if (store.messages.length > 500) {
@@ -320,6 +359,23 @@ export async function POST(request: Request) {
       }
       saveSocialStore(store);
       return NextResponse.json({ success: true, message: msg });
+    }
+
+    if (action === 'mark_messages_read') {
+      const { userId, peerId } = body;
+      if (!userId || !peerId) {
+        return NextResponse.json({ error: 'userId and peerId required' }, { status: 400 });
+      }
+      const now = new Date().toISOString();
+      let changed = false;
+      for (const m of store.messages || []) {
+        if (m.to === userId && m.from === peerId && !m.readAt) {
+          m.readAt = now;
+          changed = true;
+        }
+      }
+      if (changed) saveSocialStore(store);
+      return NextResponse.json({ success: true, changed });
     }
 
     if (action === 'create_battle') {
@@ -334,6 +390,8 @@ export async function POST(request: Request) {
         challengerName: challengerName || 'O‘yinchi 1',
         opponentId,
         opponentName: opponentName || 'Do‘st',
+        joinedIds: [challengerId],
+        startedAt: null,
         questions,
         submissions: {},
         winnerId: null,
@@ -343,6 +401,28 @@ export async function POST(request: Request) {
       store.battles.unshift(battle);
       if (store.battles.length > 50) {
         store.battles = store.battles.slice(0, 50);
+      }
+      saveSocialStore(store);
+      return NextResponse.json({ success: true, battle });
+    }
+
+    if (action === 'join_battle') {
+      const { battleId, userId } = body;
+      const battle = store.battles.find((b) => b.id === battleId);
+      if (!battle) {
+        return NextResponse.json({ error: 'Battle not found' }, { status: 404 });
+      }
+      if (!Array.isArray(battle.joinedIds)) {
+        battle.joinedIds = [battle.challengerId];
+      }
+      if (userId && !battle.joinedIds.includes(userId)) {
+        battle.joinedIds.push(userId);
+      }
+      const bothJoined =
+        battle.joinedIds.includes(battle.challengerId) &&
+        battle.joinedIds.includes(battle.opponentId);
+      if (bothJoined && !battle.startedAt) {
+        battle.startedAt = new Date().toISOString();
       }
       saveSocialStore(store);
       return NextResponse.json({ success: true, battle });

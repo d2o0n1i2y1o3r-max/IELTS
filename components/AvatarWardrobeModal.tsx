@@ -36,6 +36,7 @@ export default function AvatarWardrobeModal({
 }: AvatarWardrobeModalProps) {
   const [wardrobe, setWardrobe] = useState<WardrobeState>(() => getWardrobeState());
   const [activeSlot, setActiveSlot] = useState<OutfitSlot>('fullSkin');
+  const [collectionFilter, setCollectionFilter] = useState<'all' | 'uzbek' | 'jujutsu'>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | OutfitRarity>('all');
   const [userXp, setUserXp] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -134,7 +135,10 @@ export default function AvatarWardrobeModal({
   };
 
   const itemsForSlot = OUTFIT_CATALOG.filter(
-    (it) => it.slot === activeSlot && (rarityFilter === 'all' || it.rarity === rarityFilter)
+    (it) =>
+      it.slot === activeSlot &&
+      (collectionFilter === 'all' || it.collection === collectionFilter) &&
+      (rarityFilter === 'all' || it.rarity === rarityFilter)
   );
 
   return (
@@ -224,6 +228,29 @@ export default function AvatarWardrobeModal({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: '🌐 Hamma to‘plam' },
+                  { id: 'uzbek', label: '🇺🇿 10 Viloyat' },
+                  { id: 'jujutsu', label: '⚡ Jodugarlar jangi' },
+                ] as const
+              ).map((cf) => (
+                <button
+                  key={cf.id}
+                  type="button"
+                  onClick={() => setCollectionFilter(cf.id)}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition ${
+                    collectionFilter === cf.id
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {cf.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap gap-1.5">

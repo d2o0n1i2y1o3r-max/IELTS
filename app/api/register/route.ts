@@ -11,6 +11,8 @@ const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
 const ADMIN_DATA_FILE = path.join(process.cwd(), 'data', 'admin-data.json');
 const TMP_ADMIN_DATA_FILE = path.join(os.tmpdir(), 'ieltsprep-admin-data.json');
+const SOCIAL_DATA_FILE = path.join(process.cwd(), 'data', 'social-data.json');
+const TMP_SOCIAL_DATA_FILE = path.join(os.tmpdir(), 'ieltsprep-social-data.json');
 
 function syncToAdminStore(userObj: User) {
   try {
@@ -67,6 +69,27 @@ function syncToAdminStore(userObj: User) {
     } catch {}
     try {
       fs.writeFileSync(TMP_ADMIN_DATA_FILE, payload, 'utf-8');
+    } catch {}
+
+    // Also sync registered user immediately into social directory so Friends & Battle finds them right away
+    try {
+      const sSrc = fs.existsSync(TMP_SOCIAL_DATA_FILE) ? TMP_SOCIAL_DATA_FILE : SOCIAL_DATA_FILE;
+      const sStore = fs.existsSync(sSrc)
+        ? JSON.parse(fs.readFileSync(sSrc, 'utf-8') || '{}')
+        : { profiles: {}, friendships: {}, friendRequests: [], messages: [], battles: [] };
+      if (!sStore.profiles) sStore.profiles = {};
+      sStore.profiles[userObj.id] = {
+        ...(sStore.profiles[userObj.id] || {}),
+        id: userObj.id,
+        name: userObj.name,
+        email: userObj.email,
+        xp: Math.max(Number(sStore.profiles[userObj.id]?.xp || 0), Number(userObj.xp || 0)),
+        overallLevel: userObj.overallLevel || sStore.profiles[userObj.id]?.overallLevel || 'beginner',
+        plan: userObj.plan || 'free',
+      };
+      const sPayload = JSON.stringify(sStore, null, 2);
+      try { fs.writeFileSync(SOCIAL_DATA_FILE, sPayload, 'utf-8'); } catch {}
+      try { fs.writeFileSync(TMP_SOCIAL_DATA_FILE, sPayload, 'utf-8'); } catch {}
     } catch {}
   } catch (err) {
     console.warn('Admin store sync error:', err);

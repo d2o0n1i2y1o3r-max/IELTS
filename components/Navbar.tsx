@@ -40,6 +40,8 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [toastMessage, setToastMessage] = useState<{ id: string; fromName: string; text: string; fromId: string } | null>(null);
   const pathname = usePathname();
   const { t } = useTranslation();
 
@@ -57,6 +59,35 @@ export default function Navbar() {
       window.removeEventListener('ielts_wardrobe_changed', syncAll);
     };
   }, []);
+
+  // Poll unread messages for Telegram-style badge & popup toast
+  useEffect(() => {
+    if (!userProfile?.id) {
+      setUnreadMsgCount(0);
+      return;
+    }
+    const checkUnread = async () => {
+      try {
+        const res = await fetch(`/api/social?userId=${encodeURIComponent(userProfile.id)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const count = Number(data.totalUnreadMessages || 0);
+          setUnreadMsgCount(count);
+          if (data.latestUnreadMessage && data.latestUnreadMessage.from !== userProfile.id) {
+            setToastMessage({
+              id: data.latestUnreadMessage.id,
+              fromName: data.latestUnreadMessage.fromName,
+              text: data.latestUnreadMessage.text,
+              fromId: data.latestUnreadMessage.from,
+            });
+          }
+        }
+      } catch {}
+    };
+    checkUnread();
+    const timer = setInterval(checkUnread, 5000);
+    return () => clearInterval(timer);
+  }, [userProfile?.id]);
 
   const handleLogout = () => {
     if (confirm("Hisobingizdan chiqmoqchimisiz?")) {
@@ -115,7 +146,6 @@ export default function Navbar() {
       items: [
         { href: '/settings', label: 'Sozlamalar', icon: Settings },
         { href: '/history', label: t('nav.history') || 'Tarix va Tahlil', icon: History },
-        { href: '/admin', label: 'Admin', icon: ShieldCheck },
       ],
     },
   ];
@@ -158,6 +188,12 @@ export default function Navbar() {
                     />
                     <span className="truncate">{item.label}</span>
                   </div>
+
+                  {item.href === '/friends' && unreadMsgCount > 0 && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-extrabold bg-sky-500 text-white animate-pulse">
+                      {unreadMsgCount}
+                    </span>
+                  )}
 
                   {isAuthPrompt && (
                     <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-white text-blue-700 uppercase tracking-wider flex-shrink-0 ml-2 animate-pulse">
@@ -218,6 +254,29 @@ export default function Navbar() {
 
   return (
     <>
+      {/* Floating Telegram-style Incoming Message Toast Popup */}
+      {toastMessage && (
+        <div className="fixed top-4 right-4 z-50 animate-bounce max-w-sm w-full bg-slate-900/95 text-white border border-sky-500/50 p-3.5 rounded-2xl shadow-2xl backdrop-blur-md flex items-center justify-between gap-3">
+          <Link
+            href={`/friends?tab=chat&peerId=${toastMessage.fromId}`}
+            onClick={() => setToastMessage(null)}
+            className="flex-1 min-w-0"
+          >
+            <p className="text-xs font-black text-sky-400 flex items-center gap-1.5">
+              💬 Telegram Habari — {toastMessage.fromName}
+            </p>
+            <p className="text-xs font-medium truncate text-slate-200 mt-0.5">{toastMessage.text}</p>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* ================= DESKTOP SIDEBAR ================= */}
       <aside className="hidden md:flex flex-col fixed inset-y-0 left-0 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800 z-40 transition-colors shadow-sm">
         {/* Top Logo Area */}

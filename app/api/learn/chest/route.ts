@@ -13,6 +13,14 @@ export async function POST(request: Request) {
     const currentProgress = getUserLearnProgress(userId);
     const completedLessons = currentProgress?.completedLessons || {};
 
+    // Prevent opening the same chest more than once
+    if (chestId && completedLessons[`chest-${chestId}`]) {
+      return NextResponse.json(
+        { error: 'Bu sandiq allaqachon ochilgan!', alreadyOpened: true },
+        { status: 409 }
+      );
+    }
+
     // Mark this chest as opened in progress if chestId provided
     if (chestId) {
       completedLessons[`chest-${chestId}`] = {

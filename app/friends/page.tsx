@@ -44,6 +44,7 @@ interface ChatMessage {
   to: string;
   text: string;
   createdAt: string;
+  readAt?: string | null;
 }
 
 interface BattleQuestion {
@@ -59,6 +60,8 @@ interface BattleSession {
   challengerName: string;
   opponentId: string;
   opponentName: string;
+  joinedIds?: string[];
+  startedAt?: string | null;
   questions: BattleQuestion[];
   submissions: Record<
     string,
@@ -82,6 +85,8 @@ export default function FriendsPage() {
   // Chat state
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
+  const [unreadByFriend, setUnreadByFriend] = useState<Record<string, number>>({});
+  const [totalUnreadMessages, setTotalUnreadMessages] = useState(0);
 
   // Battle state (20 test questions, first to finish gets +100 XP!)
   const [battles, setBattles] = useState<BattleSession[]>([]);
@@ -90,6 +95,7 @@ export default function FriendsPage() {
   const [battleAnswers, setBattleAnswers] = useState<Record<number, string>>({});
   const [battleStartMs, setBattleStartMs] = useState(0);
   const [battleElapsedSec, setBattleElapsedSec] = useState(0);
+  const [waitElapsedSec, setWaitElapsedSec] = useState(0);
   const [battleResult, setBattleResult] = useState<{
     score: number;
     total: number;
@@ -98,28 +104,49 @@ export default function FriendsPage() {
   } | null>(null);
 
   useEffect(() => {
-    const stored = readStoredUserSafe();
-    const prog = readLocalProgressSafe();
-    if (stored) {
-      const current: SocialUser = {
-        id: stored.id || prog.userId,
-        name: stored.name || stored.nickname || 'O‘quvchi',
-        email: stored.email || '',
-        xp: Math.max(Number(stored.xp || 0), prog.xp || 0),
-        overallLevel: stored.overallLevel || 'beginner',
-        plan: stored.plan || 'free',
-        avatarLoadout: stored.avatarLoadout || null,
-        equippedBadgeId: getQuestPlayerState().equippedBadgeId,
-      };
-      setMe(current);
-      // Keep directory synced
-      fetch('/api/social', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sync_profile', user: current }),
-      }).catch(() => {});
-    }
+    const syncMe = () => {
+      const stored = readStoredUserSafe();
+      const prog = readLocalProgressSafe();
+      if (stored) {
+        const current: SocialUser = {
+          id: stored.id || prog.userId,
+          name: stored.name || stored.nickname || 'O‘quvchi',
+          email: stored.email || '',
+          xp: Math.max(Number(stored.xp || 0), prog.xp || 0),
+          overallLevel: stored.overallLevel || 'beginner',
+          plan: stored.plan || 'free',
+          avatarLoadout: stored.avatarLoadout || null,
+          equippedBadgeId: getQuestPlayerState().equippedBadgeId,
+        };
+        setMe(current);
+        fetch('/api/social', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'sync_profile', user: current }),
+        }).catch(() => {});
+      } else {
+        setMe(null);
+      }
+    };
+    syncMe();
+    window.addEventListener('ielts_auth_changed', syncMe);
+    return () => window.removeEventListener('ielts_auth_changed', syncMe);
   }, []);
+
+  // Handle URL query params (?tab=chat&peerId=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get('tab');
+    const peerId = sp.get('peerId');
+    if (t === 'chat' || t === 'battle' || t === 'friends') {
+      setActiveTab(t);
+    }
+    if (peerId && friends.length > 0) {
+      const target = friends.find((f) => f.id === peerId);
+      if (target) setSelectedFriend(target);
+    }
+  }, [friends]);
 
   const loadSocial = useCallback(async () => {
     if (!me) return;
@@ -137,22 +164,59 @@ export default function FriendsPage() {
         setIncomingRequests((data.incomingRequests || []).filter((u: SocialUser) => !isBlockedRemovedUser(u)));
         setOutgoingRequestIds(data.outgoingRequestIds || []);
         setMessages(data.messages || []);
-        setBattles(data.battles || []);
+        const nextBattles: BattleSession[] = data.battles || [];
+        setBattles(nextBattles);
+        setUnreadByFriend(data.unreadByFriend || {});
+        setTotalUnreadMessages(Number(data.totalUnreadMessages || 0));
+
+        // Sync activeBattle live (so Waiting Lobby transitions immediately when 2nd player joins)
+        setActiveBattle((prev) => {
+          if (!prev) return null;
+          const updated = nextBattles.find((b) => b.id === prev.id);
+          if (!updated) return prev;
+          if (!prev.startedAt && updated.startedAt) {
+            setBattleStartMs(Date.now());
+            setBattleElapsedSec(0);
+          }
+          return updated;
+        });
       }
     } catch {}
   }, [me, searchQuery, selectedFriend]);
 
+  // Mark incoming messages as read when chat with selectedFriend is open
+  useEffect(() => {
+    if (!me || activeTab !== 'chat' || !selectedFriend) return;
+    if ((unreadByFriend[selectedFriend.id] || 0) > 0) {
+      fetch('/api/social', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mark_messages_read', userId: me.id, peerId: selectedFriend.id }),
+      })
+        .then(() => {
+          setUnreadByFriend((prev) => ({ ...prev, [selectedFriend.id]: 0 }));
+        })
+        .catch(() => {});
+    }
+  }, [me, activeTab, selectedFriend, unreadByFriend]);
+
   useEffect(() => {
     loadSocial();
-    const id = setInterval(loadSocial, 4000);
+    const intervalMs = activeBattle && !activeBattle.startedAt ? 2500 : 4000;
+    const id = setInterval(loadSocial, intervalMs);
     return () => clearInterval(id);
-  }, [loadSocial]);
+  }, [loadSocial, activeBattle]);
 
-  // Live timer during active 20-question Battle
+  // Live timer during active 20-question Battle OR Waiting Lobby seconds counter
   useEffect(() => {
     if (!activeBattle || battleResult) return;
     const id = setInterval(() => {
-      setBattleElapsedSec(Math.floor((Date.now() - battleStartMs) / 1000));
+      if (activeBattle.startedAt) {
+        setBattleElapsedSec(Math.floor((Date.now() - battleStartMs) / 1000));
+      } else {
+        const createdMs = new Date(activeBattle.createdAt).getTime() || Date.now();
+        setWaitElapsedSec(Math.max(0, Math.floor((Date.now() - createdMs) / 1000)));
+      }
     }, 500);
     return () => clearInterval(id);
   }, [activeBattle, battleStartMs, battleResult]);
@@ -218,14 +282,34 @@ export default function FriendsPage() {
     }
   };
 
-  const openBattleSession = (battle: BattleSession) => {
+  const openBattleSession = async (battle: BattleSession) => {
     setActiveBattle(battle);
     setBattleIdx(0);
     setBattleAnswers({});
     setBattleResult(null);
     setBattleStartMs(Date.now());
     setBattleElapsedSec(0);
+    setWaitElapsedSec(0);
     setActiveTab('battle');
+
+    if (me) {
+      try {
+        const res = await fetch('/api/social', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'join_battle', battleId: battle.id, userId: me.id }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.battle) {
+            setActiveBattle(data.battle);
+            if (data.battle.startedAt) {
+              setBattleStartMs(Date.now());
+            }
+          }
+        }
+      } catch {}
+    }
   };
 
   const handleBattleAnswer = async (option: string) => {
@@ -291,7 +375,7 @@ export default function FriendsPage() {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {[
             { id: 'friends' as const, label: "Do'stlar", icon: Users },
             { id: 'chat' as const, label: 'Chat', icon: MessageSquare },
@@ -303,7 +387,7 @@ export default function FriendsPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition ${
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-xs font-extrabold transition ${
                   activeTab === t.id
                     ? 'bg-brand-600 text-white shadow-md shadow-brand-500/25'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -314,6 +398,11 @@ export default function FriendsPage() {
                 {t.id === 'friends' && incomingRequests.length > 0 && (
                   <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black leading-none">
                     {incomingRequests.length}
+                  </span>
+                )}
+                {t.id === 'chat' && totalUnreadMessages > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-black leading-none animate-pulse">
+                    {totalUnreadMessages}
                   </span>
                 )}
               </button>
@@ -565,26 +654,36 @@ export default function FriendsPage() {
             {friends.length === 0 ? (
               <p className="text-xs text-slate-400 p-3">Avval do&apos;st qo&apos;shing.</p>
             ) : (
-              friends.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setSelectedFriend(f)}
-                  className={`w-full flex items-center gap-3 p-2.5 rounded-2xl text-left transition ${
-                    selectedFriend?.id === f.id
-                      ? 'bg-brand-600 text-white'
-                      : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0">
-                    <UzbekAvatar loadout={f.avatarLoadout} variant="portrait" size={36} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-black truncate">{f.name}</p>
-                    <p className="text-[10px] opacity-75">{f.xp} XP</p>
-                  </div>
-                </button>
-              ))
+              friends.map((f) => {
+                const unread = unreadByFriend[f.id] || 0;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setSelectedFriend(f)}
+                    className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-2xl text-left transition ${
+                      selectedFriend?.id === f.id
+                        ? 'bg-brand-600 text-white'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0">
+                        <UzbekAvatar loadout={f.avatarLoadout} variant="portrait" size={36} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black truncate">{f.name}</p>
+                        <p className="text-[10px] opacity-75">{f.xp} XP</p>
+                      </div>
+                    </div>
+                    {unread > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-black shrink-0">
+                        {unread}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
 
@@ -635,9 +734,16 @@ export default function FriendsPage() {
                         }`}
                       >
                         <p>{m.text}</p>
-                        <span className="block text-[9px] opacity-65 mt-1">
-                          {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
+                        <div className="flex items-center justify-end gap-1 text-[9px] opacity-75 mt-1">
+                          <span>
+                            {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                          {m.from === me?.id && (
+                            <span className="font-black">
+                              {m.readAt ? '✓✓' : '✓'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     ))
                   )}
@@ -721,6 +827,49 @@ export default function FriendsPage() {
                     </button>
                   </div>
                 </div>
+              ) : !activeBattle.startedAt ? (
+                <div className="text-center py-8 space-y-5">
+                  <div className="w-16 h-16 rounded-full bg-amber-500/15 border-2 border-amber-500/40 text-amber-500 flex items-center justify-center mx-auto animate-pulse">
+                    <Clock className="w-8 h-8" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                      ⏳ Ikkinchi o&apos;yinchi kutilmoqda...
+                    </h2>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      Battle boshlanishi uchun har ikkala o&apos;yinchi ham xonaga kirishi shart. Birdaniga boshlanmaydi!
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-black text-sm text-amber-500">
+                    <Clock className="w-4 h-4" />
+                    Kutish vaqti: {waitElapsedSec} soniya
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto text-left">
+                    {[
+                      { id: activeBattle.challengerId, name: activeBattle.challengerName },
+                      { id: activeBattle.opponentId, name: activeBattle.opponentName },
+                    ].map((p) => {
+                      const joined = (activeBattle.joinedIds || [activeBattle.challengerId]).includes(p.id);
+                      return (
+                        <div
+                          key={p.id}
+                          className={`p-3 rounded-2xl border flex items-center justify-between ${
+                            joined
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500'
+                              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400'
+                          }`}
+                        >
+                          <span className="text-xs font-black truncate">{p.name}</span>
+                          <span className="text-[11px] font-extrabold shrink-0">
+                            {joined ? '✓ Kirdi' : '⏳ Kutilmoqda'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               ) : (
                 <div className="space-y-4">
                   <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -802,9 +951,9 @@ export default function FriendsPage() {
                             <button
                               type="button"
                               onClick={() => openBattleSession(b)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black"
+                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shrink-0"
                             >
-                              O&apos;ynash
+                              {!b.startedAt ? "⚔️ Battle'ga kirish" : "O'ynash"}
                             </button>
                           ) : (
                             <span className="text-[11px] font-bold text-emerald-500 flex items-center gap-1">
