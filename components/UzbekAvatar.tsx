@@ -21,115 +21,154 @@ function resolvePiece(id: string | null | undefined, fallbackId: string): Outfit
 function HeadwearSvg({ item }: { item: OutfitItem }) {
   if (item.id === 'default-head-none') return null;
 
-  const theme = item.animeTheme;
+  const theme = item.animeTheme?.replace(/^jjk-/, '');
   if (theme) {
     if (theme === 'gojo') {
       return (
         <g>
-          {/* White spiky hair */}
-          <path d="M68 42 L73 16 L84 26 L94 11 L104 24 L115 12 L123 27 L132 19 L131 42 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
-          {/* Black blindfold */}
-          <rect x="72" y="42" width="56" height="14" rx="4" fill="#0F172A" />
-          <path d="M74 47 L126 47" stroke="#38BDF8" strokeWidth="1" opacity="0.5" />
+          {/* Gojo Satoru: fluffy spiky white hair + iconic black blindfold */}
+          <path d="M66 44 L70 15 L82 24 L93 8 L103 21 L115 9 L124 25 L134 17 L132 44 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
+          <path d="M74 28 L86 21 M100 18 L112 24" stroke="#E2E8F0" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="71" y="40" width="58" height="16" rx="4" fill="#090D16" />
+          <path d="M75 48 Q100 50 125 48" stroke="#38BDF8" strokeWidth="1.2" opacity="0.6" fill="none" />
         </g>
       );
     }
     if (theme === 'sukuna') {
       return (
         <g>
-          <path d="M71 42 L78 18 L89 27 L100 13 L111 27 L122 18 L129 42 Z" fill="#FDA4AF" stroke="#E11D48" strokeWidth="1.2" />
-          {/* Forehead & cheek markings */}
-          <path d="M90 34 Q100 40 110 34" stroke="#1E1B4B" strokeWidth="2.2" fill="none" />
-          <line x1="100" y1="31" x2="100" y2="41" stroke="#1E1B4B" strokeWidth="2" />
-          <path d="M78 55 L84 57 M116 57 L122 55" stroke="#1E1B4B" strokeWidth="1.8" />
+          {/* Ryomen Sukuna: swept spiky pink hair + black cursed markings on forehead, nose & cheeks */}
+          <path d="M70 43 L76 14 L88 23 L100 10 L112 23 L124 14 L130 43 C122 33, 110 30, 100 30 C90 30, 78 33, 70 43 Z" fill="#FDA4AF" stroke="#E11D48" strokeWidth="1.1" />
+          {/* Forehead double curved mark */}
+          <path d="M87 33 Q100 39 113 33" stroke="#0F172A" strokeWidth="2.4" fill="none" />
+          <path d="M91 38 Q100 42 109 38" stroke="#0F172A" strokeWidth="1.8" fill="none" />
+          {/* Nose bridge & cheek lines */}
+          <rect x="96" y="45" width="8" height="4" rx="1.5" fill="#0F172A" />
+          <path d="M76 54 L83 56 M77 58 L83 59" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M124 54 L117 56 M123 58 L117 59" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
         </g>
       );
     }
     if (theme === 'itadori') {
       return (
         <g>
-          <path d="M72 44 C71 22, 85 15, 100 16 C115 15, 129 22, 128 44 L120 33 L110 38 L100 31 L90 38 L80 33 Z" fill="#FB7185" />
+          {/* Yuji Itadori: spiky undercut salmon-pink hair + dark undercut sides */}
+          <path d="M72 45 C71 21, 85 14, 100 15 C115 14, 129 21, 128 45 L121 32 L111 38 L100 29 L89 38 L79 32 Z" fill="#FB7185" />
+          <path d="M72 46 L76 34 M128 46 L124 34" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
         </g>
       );
     }
     if (theme === 'megumi') {
       return (
         <g>
-          <path d="M67 44 L70 19 L82 28 L91 12 L100 24 L110 12 L118 28 L130 19 L133 44 Z" fill="#0F172A" stroke="#38BDF8" strokeWidth="1" />
+          {/* Megumi Fushiguro: wild black sea-urchin spiky hair */}
+          <path d="M64 46 L68 18 L80 27 L89 8 L100 22 L111 8 L120 27 L132 18 L136 46 L125 35 L114 40 L100 32 L86 40 L75 35 Z" fill="#090D16" stroke="#1E293B" strokeWidth="1" />
         </g>
       );
     }
-    if (theme === 'nanami') {
+    if (theme === 'nobara') {
       return (
         <g>
-          <path d="M72 44 C72 22, 86 18, 100 18 C114 18, 128 22, 128 44 C122 31, 110 29, 100 31 C90 29, 78 31, 72 44 Z" fill="#FACC15" />
-          <circle cx="87" cy="51" r="6.2" fill="#38BDF8" fillOpacity="0.25" stroke="#F59E0B" strokeWidth="2" />
-          <circle cx="113" cy="51" r="6.2" fill="#38BDF8" fillOpacity="0.25" stroke="#F59E0B" strokeWidth="2" />
-          <line x1="93" y1="51" x2="107" y2="51" stroke="#F59E0B" strokeWidth="1.8" />
+          {/* Nobara Kugisaki: short orange-brown bob hair with swept bangs */}
+          <path d="M68 62 C67 24, 82 16, 100 16 C118 16, 133 24, 132 62 L126 62 L125 40 C118 33, 107 34, 100 38 C93 34, 82 33, 75 40 L74 62 Z" fill="#C2410C" stroke="#7C2D12" strokeWidth="1.2" />
+          <path d="M84 30 L96 42" stroke="#9A3412" strokeWidth="2" strokeLinecap="round" />
         </g>
       );
     }
-    if (theme === 'maki') {
+    if (theme === 'yuta') {
       return (
         <g>
-          <path d="M72 46 C71 24, 85 18, 100 18 C115 18, 129 24, 128 46 Z" fill="#14532D" />
-          <circle cx="100" cy="14" r="7" fill="#14532D" />
-          <rect x="80" y="46" width="14" height="9" rx="3" fill="#FFFFFF" fillOpacity="0.2" stroke="#EF4444" strokeWidth="1.8" />
-          <rect x="106" y="46" width="14" height="9" rx="3" fill="#FFFFFF" fillOpacity="0.2" stroke="#EF4444" strokeWidth="1.8" />
-          <line x1="94" y1="50" x2="106" y2="50" stroke="#EF4444" strokeWidth="1.8" />
-        </g>
-      );
-    }
-    if (theme === 'inumaki') {
-      return (
-        <g>
-          <path d="M72 44 C72 23, 86 17, 100 17 C114 17, 128 23, 128 44 Z" fill="#E2E8F0" />
-          {/* High collar mask */}
-          <path d="M73 59 L127 59 L124 81 L76 81 Z" fill="#1E293B" stroke="#8B5CF6" strokeWidth="1.5" />
-          <line x1="100" y1="60" x2="100" y2="80" stroke="#94A3B8" strokeWidth="1.8" strokeDasharray="2 2" />
-        </g>
-      );
-    }
-    if (theme === 'geto') {
-      return (
-        <g>
-          <path d="M72 46 C71 24, 85 19, 100 19 C115 19, 129 24, 128 46 Z" fill="#0F172A" />
-          <circle cx="100" cy="14" r="8" fill="#0F172A" />
-          <circle cx="70" cy="56" r="3" fill="#F59E0B" />
-          <circle cx="130" cy="56" r="3" fill="#F59E0B" />
-        </g>
-      );
-    }
-    if (theme === 'choso') {
-      return (
-        <g>
-          <path d="M71 45 C70 23, 85 18, 100 18 C115 18, 130 23, 129 45 Z" fill="#1E1B4B" />
-          <circle cx="76" cy="24" r="5" fill="#1E1B4B" />
-          <circle cx="124" cy="24" r="5" fill="#1E1B4B" />
-          <rect x="85" y="51" width="30" height="4.5" rx="2" fill="#991B1B" />
+          {/* Yuta Okkotsu: messy dark blue-black parted hair */}
+          <path d="M70 48 C69 22, 84 15, 100 16 C116 15, 131 22, 130 48 L121 35 L111 41 L101 32 L90 42 L80 35 Z" fill="#0F172A" />
+          <path d="M96 20 L88 41 M104 20 L112 39" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" />
         </g>
       );
     }
     if (theme === 'toji') {
       return (
         <g>
-          <path d="M72 44 C72 22, 85 18, 100 18 C115 18, 128 22, 128 44 L120 34 L104 37 L92 33 L78 36 Z" fill="#0F172A" />
-          <line x1="109" y1="60" x2="120" y2="66" stroke="#9F1239" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Toji Fushiguro: slick dark hair with forehead strands + lip-corner scar */}
+          <path d="M71 45 C70 21, 84 16, 100 16 C116 16, 130 21, 129 45 L122 33 L107 39 L100 30 L91 40 L79 33 Z" fill="#090D16" />
+          <path d="M108 61 L119 67" stroke="#9F1239" strokeWidth="2" strokeLinecap="round" />
         </g>
       );
     }
-    // nobara / yuta / todo / hakari generic JJK hair
-    return (
-      <g>
-        <path
-          d="M71 44 L76 20 L88 26 L100 15 L112 26 L124 20 L129 44 C122 33, 112 31, 100 32 C88 31, 78 33, 71 44 Z"
-          fill={item.primaryColor}
-          stroke={item.secondaryColor}
-          strokeWidth="1.5"
-        />
-        {item.accentColor && <circle cx="100" cy="22" r="2.8" fill={item.accentColor} />}
-      </g>
-    );
+    if (theme === 'nanami') {
+      return (
+        <g>
+          {/* Kento Nanami: neatly parted blonde hair + green-tinted bridge-less sunglasses */}
+          <path d="M72 44 C72 20, 86 16, 100 16 C114 16, 128 20, 128 44 C122 30, 108 26, 98 31 C88 26, 78 30, 72 44 Z" fill="#FACC15" stroke="#CA8A04" strokeWidth="1" />
+          <ellipse cx="86" cy="51" rx="7.5" ry="5.5" fill="#10B981" fillOpacity="0.45" stroke="#D97706" strokeWidth="1.8" />
+          <ellipse cx="114" cy="51" rx="7.5" ry="5.5" fill="#10B981" fillOpacity="0.45" stroke="#D97706" strokeWidth="1.8" />
+          <line x1="93.5" y1="51" x2="106.5" y2="51" stroke="#D97706" strokeWidth="1.8" />
+        </g>
+      );
+    }
+    if (theme === 'geto') {
+      return (
+        <g>
+          {/* Suguru Geto: black hair in top bun + signature front bang + golden ear gauges */}
+          <path d="M70 58 C69 24, 84 17, 100 17 C116 17, 131 24, 130 58 L125 58 L124 37 C115 31, 104 32, 99 35 L95 49 L92 34 C84 32, 77 35, 75 58 Z" fill="#090D16" />
+          <circle cx="100" cy="13" r="8" fill="#090D16" />
+          <circle cx="70" cy="56" r="3.2" fill="#F59E0B" />
+          <circle cx="130" cy="56" r="3.2" fill="#F59E0B" />
+        </g>
+      );
+    }
+    if (theme === 'maki') {
+      return (
+        <g>
+          {/* Maki Zenin: dark green hair with high ponytail + red-framed rectangular glasses */}
+          <path d="M71 46 C70 23, 84 17, 100 17 C116 17, 130 23, 129 46 C121 34, 111 32, 100 34 C89 32, 79 34, 71 46 Z" fill="#14532D" />
+          <path d="M96 16 Q100 5 113 10 Q107 19 102 18 Z" fill="#14532D" />
+          <rect x="79" y="46" width="16" height="10" rx="2.5" fill="#A855F7" fillOpacity="0.22" stroke="#DC2626" strokeWidth="2" />
+          <rect x="105" y="46" width="16" height="10" rx="2.5" fill="#A855F7" fillOpacity="0.22" stroke="#DC2626" strokeWidth="2" />
+          <line x1="95" y1="50" x2="105" y2="50" stroke="#DC2626" strokeWidth="2" />
+        </g>
+      );
+    }
+    if (theme === 'todo') {
+      return (
+        <g>
+          {/* Aoi Todo: black hair with topknot + signature left eye scar */}
+          <path d="M72 43 C72 21, 86 17, 100 17 C114 17, 128 21, 128 43 C121 32, 110 30, 100 31 C90 30, 79 32, 72 43 Z" fill="#0F172A" />
+          <circle cx="100" cy="14" r="6.5" fill="#0F172A" />
+          <line x1="110" y1="41" x2="117" y2="62" stroke="#9F1239" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+    }
+    if (theme === 'choso') {
+      return (
+        <g>
+          {/* Choso: dark hair in twin high pigtails + iconic purple-red blood line across nose */}
+          <path d="M71 45 C70 23, 85 18, 100 18 C115 18, 130 23, 129 45 Z" fill="#1E1B4B" />
+          <circle cx="74" cy="23" r="6" fill="#1E1B4B" />
+          <circle cx="126" cy="23" r="6" fill="#1E1B4B" />
+          <rect x="83" y="51" width="34" height="4.5" rx="2" fill="#991B1B" />
+        </g>
+      );
+    }
+    if (theme === 'hakari') {
+      return (
+        <g>
+          {/* Kinji Hakari: blonde-purple tinted spiky hair + trim goatee */}
+          <path d="M71 43 L77 18 L89 24 L100 14 L111 24 L123 18 L129 43 C121 32, 110 30, 100 31 C90 30, 79 32, 71 43 Z" fill="#D97706" stroke="#FDE047" strokeWidth="1" />
+          <path d="M95 73 L100 76 L105 73" stroke="#92400E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    }
+    if (theme === 'inumaki') {
+      return (
+        <g>
+          {/* Toge Inumaki: platinum silver mushroom hair + zippered high collar covering mouth + cheek seal */}
+          <path d="M70 46 C69 21, 84 15, 100 15 C116 15, 131 21, 130 46 C122 34, 111 33, 100 35 C89 33, 78 34, 70 46 Z" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1" />
+          <path d="M72 58 L128 58 L124 84 L76 84 Z" fill="#1E293B" stroke="#475569" strokeWidth="1.5" />
+          <line x1="100" y1="59" x2="100" y2="83" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="2 2" />
+          <circle cx="84" cy="54" r="1.8" fill="#475569" />
+          <circle cx="116" cy="54" r="1.8" fill="#475569" />
+        </g>
+      );
+    }
   }
 
   if (item.id.includes('salla') || item.name.includes('Salla')) {
@@ -169,6 +208,137 @@ function HeadwearSvg({ item }: { item: OutfitItem }) {
       />
       <line x1="75" y1="30" x2="125" y2="30" stroke={item.accentColor} strokeWidth="1.8" />
     </g>
+  );
+}
+
+function TorsoDetailsSvg({ item }: { item: OutfitItem }) {
+  const theme = item.animeTheme?.replace(/^jjk-/, '');
+  if (item.pattern === 'jujutsu' && theme) {
+    if (theme === 'itadori') {
+      // Navy Jujutsu uniform + iconic red hoodie & collar + gold button
+      return (
+        <g>
+          <path d="M79 84 Q100 96 121 84 L117 100 Q100 108 83 100 Z" fill="#DC2626" />
+          <line x1="100" y1="98" x2="100" y2="160" stroke="#334155" strokeWidth="2.5" />
+          <circle cx="105" cy="108" r="3" fill="#FACC15" />
+          <circle cx="105" cy="126" r="3" fill="#FACC15" />
+        </g>
+      );
+    }
+    if (theme === 'sukuna') {
+      // White/cream kimono + red inner wrap + thick black obi sash
+      return (
+        <g>
+          <path d="M84 84 L100 118 L116 84" stroke="#E11D48" strokeWidth="4" fill="none" />
+          <path d="M88 84 L100 114 L112 84" stroke="#9F1239" strokeWidth="2.5" fill="none" />
+          <rect x="65" y="132" width="70" height="16" rx="3" fill="#0F172A" />
+          <path d="M84 132 L116 148" stroke="#E11D48" strokeWidth="2.2" />
+        </g>
+      );
+    }
+    if (theme === 'nanami') {
+      // Cream suit jacket + blue dress shirt + yellow/black spotted tie
+      return (
+        <g>
+          <path d="M90 84 L100 122 L110 84 Z" fill="#38BDF8" />
+          <path d="M98 88 L102 88 L104 128 L100 134 L96 128 Z" fill="#FACC15" stroke="#CA8A04" strokeWidth="0.8" />
+          <circle cx="100" cy="96" r="1.4" fill="#0F172A" />
+          <circle cx="100" cy="106" r="1.4" fill="#0F172A" />
+          <circle cx="100" cy="116" r="1.4" fill="#0F172A" />
+          <path d="M85 85 L92 126 M115 85 L108 126" stroke="#92400E" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      );
+    }
+    if (theme === 'geto') {
+      // Black Buddhist monk robe + iconic purple-gold kesa-goromo diagonal sash
+      return (
+        <g>
+          <path d="M66 98 L134 148 L135 160 L65 110 Z" fill="#7E22CE" stroke="#F59E0B" strokeWidth="2" />
+          <circle cx="96" cy="118" r="4" fill="#F59E0B" />
+        </g>
+      );
+    }
+    if (theme === 'choso') {
+      // Dark purple robe + white scarf wrap
+      return (
+        <g>
+          <rect x="74" y="84" width="52" height="14" rx="6" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
+          <path d="M92 94 L87 125 L100 125 L103 94 Z" fill="#F8FAFC" />
+          <rect x="65" y="136" width="70" height="10" rx="3" fill="#4C1D95" />
+        </g>
+      );
+    }
+    if (theme === 'hakari') {
+      // White open jacket over black tee + gold chain/buckle
+      return (
+        <g>
+          <rect x="86" y="84" width="28" height="76" fill="#0F172A" />
+          <path d="M84 84 L86 158 M116 84 L114 158" stroke="#EAB308" strokeWidth="2.5" />
+          <rect x="82" y="140" width="36" height="8" rx="3" fill="#EAB308" />
+        </g>
+      );
+    }
+    if (theme === 'toji') {
+      // Tight black compression shirt with athletic lines
+      return (
+        <g>
+          <path d="M82 104 Q100 112 118 104" stroke="#334155" strokeWidth="1.6" fill="none" />
+          <line x1="100" y1="108" x2="100" y2="146" stroke="#334155" strokeWidth="1.4" />
+          <rect x="65" y="146" width="70" height="10" rx="2" fill="#1E293B" />
+        </g>
+      );
+    }
+    if (theme === 'yuta') {
+      // Iconic white Jujutsu jacket with dark inner collar + sword strap
+      return (
+        <g>
+          <rect x="88" y="84" width="24" height="12" rx="4" fill="#0F172A" />
+          <path d="M72 86 L128 152" stroke="#334155" strokeWidth="3.5" />
+          <line x1="100" y1="96" x2="100" y2="160" stroke="#CBD5E1" strokeWidth="2" />
+        </g>
+      );
+    }
+    if (theme === 'todo') {
+      // Kyoto Jujutsu vest + white martial sash
+      return (
+        <g>
+          <path d="M88 85 L100 112 L112 85" stroke="#F8FAFC" strokeWidth="3" fill="none" />
+          <rect x="65" y="138" width="70" height="12" rx="4" fill="#F8FAFC" />
+        </g>
+      );
+    }
+    // gojo, megumi, nobara, maki, inumaki: classic Jujutsu high-collar uniform + gold spiral button
+    return (
+      <g>
+        <rect x="87" y="82" width="26" height="14" rx="4" fill={item.primaryColor} stroke={item.secondaryColor} strokeWidth="1.5" />
+        <line x1="100" y1="96" x2="100" y2="160" stroke={item.secondaryColor} strokeWidth="2.2" />
+        <circle cx="107" cy="108" r="3.2" fill="#FACC15" stroke="#CA8A04" strokeWidth="0.8" />
+        <circle cx="107" cy="126" r="2.8" fill="#FACC15" stroke="#CA8A04" strokeWidth="0.8" />
+        {(theme === 'nobara' || theme === 'maki') && (
+          <rect x="65" y="138" width="70" height="9" rx="3" fill="#78350F" />
+        )}
+      </g>
+    );
+  }
+
+  if (item.pattern === 'plain') {
+    return <path d="M86 85 Q100 96 114 85" stroke="#94A3B8" strokeWidth="2.5" fill="none" />;
+  }
+
+  return (
+    <>
+      <path d="M90 85 L100 118 L110 85 Z" fill="#FFFFFF" />
+      <path d="M87 85 L100 120 L113 85" stroke={item.secondaryColor} strokeWidth="4" strokeLinecap="round" fill="none" />
+      <rect x="65" y="138" width="70" height="12" rx="4" fill={item.secondaryColor} />
+      <path d="M82 138 L88 150 L96 138 L104 150 L112 138" stroke={item.accentColor} strokeWidth="1.8" fill="none" />
+      {item.pattern === 'zardozi' && (
+        <>
+          <line x1="100" y1="120" x2="100" y2="160" stroke={item.secondaryColor} strokeWidth="3" />
+          <circle cx="79" cy="112" r="3" fill={item.accentColor} />
+          <circle cx="121" cy="112" r="3" fill={item.accentColor} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -229,13 +399,7 @@ export function OutfitItemPreview({ item, size = 64 }: { item: OutfitItem; size?
         <path d="M66 96 Q50 116 49 146" stroke={fillVal} strokeWidth="16" strokeLinecap="round" />
         <path d="M134 96 Q150 116 151 146" stroke={fillVal} strokeWidth="16" strokeLinecap="round" />
         <path d="M64 160 L66 102 C66 90, 82 84, 100 84 C118 84, 134 90, 134 102 L136 160 Z" fill={fillVal} />
-        {item.pattern !== 'plain' && (
-          <>
-            <path d="M90 85 L100 118 L110 85 Z" fill="#FFFFFF" />
-            <path d="M87 85 L100 120 L113 85" stroke={item.secondaryColor} strokeWidth="4" strokeLinecap="round" fill="none" />
-            <rect x="65" y="138" width="70" height="12" rx="4" fill={item.secondaryColor} />
-          </>
-        )}
+        <TorsoDetailsSvg item={item} />
       </svg>
     );
   }
@@ -387,23 +551,7 @@ export default function UzbekAvatar({
               : topItem.primaryColor
           }
         />
-        {topItem.pattern === 'plain' ? (
-          <path d="M86 85 Q100 96 114 85" stroke="#94A3B8" strokeWidth="2.5" fill="none" />
-        ) : (
-          <>
-            <path d="M90 85 L100 118 L110 85 Z" fill="#FFFFFF" />
-            <path d="M87 85 L100 120 L113 85" stroke={topItem.secondaryColor} strokeWidth="4" strokeLinecap="round" fill="none" />
-            <rect x="65" y="138" width="70" height="12" rx="4" fill={topItem.secondaryColor} />
-            <path d="M82 138 L88 150 L96 138 L104 150 L112 138" stroke={topItem.accentColor} strokeWidth="1.8" fill="none" />
-            {topItem.pattern === 'zardozi' && (
-              <>
-                <line x1="100" y1="120" x2="100" y2="160" stroke={topItem.secondaryColor} strokeWidth="3" />
-                <circle cx="79" cy="112" r="3" fill={topItem.accentColor} />
-                <circle cx="121" cy="112" r="3" fill={topItem.accentColor} />
-              </>
-            )}
-          </>
-        )}
+        <TorsoDetailsSvg item={topItem} />
       </g>
 
       {/* Neck & Head */}

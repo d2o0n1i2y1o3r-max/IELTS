@@ -188,15 +188,25 @@ export default function AvatarWardrobeModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-          {/* Left: Portrait Preview Only */}
-          <div className="md:col-span-4 bg-slate-950/70 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed pt-1">
-                Profil portreti (bosh–ko‘krak):
+          {/* Left: Full Character Standing Preview Only Here */}
+          <div className="md:col-span-4 bg-slate-950/70 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between items-center space-y-4">
+            <div className="w-full flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Qahramon ko‘rinishi:
               </span>
-              <div className="rounded-xl overflow-hidden border border-slate-700 shrink-0 shadow-md">
-                <UzbekAvatar loadout={wardrobe.loadout} variant="portrait" size={56} />
-              </div>
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">
+                1:1 Ko‘rinish
+              </span>
+            </div>
+
+            <div className="flex-1 w-full flex flex-col items-center justify-center py-2 min-h-[260px] rounded-2xl bg-gradient-to-b from-slate-900/90 via-slate-950 to-slate-900 border border-slate-800/80 relative overflow-hidden">
+              <div className="absolute bottom-4 w-32 h-5 rounded-full bg-indigo-500/20 blur-md" />
+              <UzbekAvatar
+                loadout={wardrobe.loadout}
+                variant="full"
+                size={175}
+                className="relative z-10 drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)]"
+              />
             </div>
 
             <button
