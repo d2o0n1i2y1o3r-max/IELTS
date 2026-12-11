@@ -889,7 +889,39 @@ export default function AuthPage() {
                             defaultValue="O'zbekiston"
                             className="w-full px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-white outline-none focus:border-blue-500"
                           >
-                            <option value="O'zbekiston">O&apos;zbekiston</option>
+                            {[
+                              "O'zbekiston", "Afg'oniston", "Albaniya", "Jazoir", "Andorra", "Angola", "Antigua va Barbuda",
+                              "Argentina", "Armaniston", "Avstraliya", "Avstriya", "Ozarbayjon", "Bagama orollari", "Bahrayn",
+                              "Bangladesh", "Barbados", "Belarus", "Belgiya", "Beliz", "Benin", "Butan", "Boliviya",
+                              "Bosniya va Gersegovina", "Botsvana", "Braziliya", "Bruney", "Bolgariya", "Burkina-Faso", "Burundi",
+                              "Kambodja", "Kamerun", "Kanada", "Kabo-Verde", "Markaziy Afrika Respublikasi", "Chad", "Chili",
+                              "Xitoy", "Kolumbiya", "Komor orollari", "Kongo", "Kosta-Rika", "Xorvatiya", "Kuba", "Kipr",
+                              "Chexiya", "Daniya", "Jibuti", "Dominika", "Dominikan Respublikasi", "Ekvador", "Misr",
+                              "Salvador", "Ekvatorial Gvineya", "Eritreya", "Estoniya", "Esvatini", "Efiopiya", "Fiji",
+                              "Finlandiya", "Fransiya", "Gabon", "Gambiya", "Gruziya", "Germaniya", "Gana", "Gretsiya",
+                              "Grenada", "Gvatemala", "Gvineya", "Gvineya-Bisau", "Gayana", "Gaiti", "Gonduras", "Vengriya",
+                              "Islandiya", "Hindiston", "Indoneziya", "Eron", "Iroq", "Irlandiya", "Isroil", "Italiya",
+                              "Yamayka", "Yaponiya", "Iordaniya", "Qozog'iston", "Keniya", "Kiribati", "Shimoliy Koreya",
+                              "Janubiy Koreya", "Quvayt", "Qirg'iziston", "Laos", "Latviya", "Livan", "Lesoto", "Liberiya",
+                              "Liviya", "Lixtenshteyn", "Litva", "Lyuksemburg", "Madagaskar", "Malavi", "Malayziya", "Maldiv orollari",
+                              "Mali", "Malta", "Marshall orollari", "Mavritaniya", "Mavrikiy", "Meksika", "Mikroneziya", "Moldova",
+                              "Monako", "Mongoliya", "Chernogoriya", "Marokash", "Mozambik", "Myanma", "Namibiya", "Nauru",
+                              "Nepal", "Niderlandiya", "Yangi Zelandiya", "Nikaragua", "Niger", "Nigeriya", "Shimoliy Makedoniya",
+                              "Norvegiya", "Ummon", "Pokiston", "Palau", "Falastin", "Panama", "Papua-Yangi Gvineya", "Paragvay",
+                              "Peru", "Filippin", "Polsha", "Portugaliya", "Qatar", "Ruminiya", "Rossiya", "Ruanda",
+                              "Sent-Kits va Nevis", "Sent-Lyusiya", "Sent-Vinsent va Grenadinlar", "Samoa", "San-Marino",
+                              "San-Tome va Prinsipi", "Saudiya Arabistoni", "Senegal", "Serbiya", "Seyshel orollari", "Syerra-Leone",
+                              "Singapur", "Slovakiya", "Sloveniya", "Solomon orollari", "Somali", "Janubiy Afrika", "Janubiy Sudan",
+                              "Ispaniya", "Shri-Lanka", "Sudan", "Surinam", "Shvetsiya", "Shveysariya", "Suriya", "Tayvan",
+                              "Tojikiston", "Tanzaniya", "Tailand", "Timor-Leste", "Togo", "Tonga", "Trinidad va Tobago", "Tunis",
+                              "Turkiya", "Turkmaniston", "Tuvalu", "Uganda", "Ukraina", "Birlashgan Arab Amirliklari",
+                              "Buyuk Britaniya", "AQSh", "Urugvay", "Vanuatu", "Vatikan", "Venesuela", "Vyetnam", "Yaman",
+                              "Zambiya", "Zimbabve",
+                            ].map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div className="sm:col-span-2">
