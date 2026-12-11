@@ -820,77 +820,101 @@ export default function AuthPage() {
           </div>
 
           {pendingPaymentPlan && !(existingProfile.planPaid || existingProfile.isAdmin) && (
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3 text-xs">
-              <div className="font-black text-amber-500">
-                💳 To‘lov qilish ({pendingPaymentPlan === 'pro' ? "PRO Oylik — 10 000 so'm" : pendingPaymentPlan === 'plus' ? "PLUS Tarifi — 20 000 so'm" : "PRO Yillik — 90 000 so'm"})
-              </div>
-
-              <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-black text-slate-900 dark:text-white tracking-wider">
-                    4916 9903 7892 4150
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText('4916990378924150');
-                      setPaymentRequestedNotice('📋 Karta raqami nusxalandi!');
-                      setTimeout(() => setPaymentRequestedNotice(null), 2500);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-[11px] font-black text-slate-800 dark:text-slate-200 cursor-pointer"
-                  >
-                    Nusxalash
-                  </button>
-                </div>
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                  Karta egasi: <span className="text-slate-900 dark:text-white font-black">Doniyor G&apos;aniboyev</span> (Uzum Bank)
-                </div>
-                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                  Chek yuborish:{' '}
-                  <a
-                    href="https://t.me/doniyor12345t"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sky-500 hover:underline font-black"
-                  >
-                    @doniyor12345t (Telegram)
-                  </a>
-                </div>
-              </div>
-
-              <p className="text-slate-600 dark:text-slate-300">
-                Yuqoridagi kartaga to‘lovni o‘tkazing, chekni Telegramga yuboring va quyidagi tugmani bosing — Admin tasdiqlashi bilan cheksiz energiya yoqiladi.
-              </p>
-              {paymentRequestedNotice ? (
-                <div className="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-500 font-bold">
-                  {paymentRequestedNotice}
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSendPaymentRequest}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black cursor-pointer"
-                  >
-                    To‘lov qildim (So‘rov yuborish)
-                  </button>
-                  <a
-                    href="https://t.me/doniyor12345t"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black"
-                  >
-                    Telegramga chek yuborish
-                  </a>
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+              <div className="relative w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden text-white">
+                {/* Gemini Pro Top Gradient Header */}
+                <div className="p-6 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 relative">
                   <button
                     type="button"
                     onClick={() => setPendingPaymentPlan(null)}
-                    className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                    className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white text-sm font-black cursor-pointer"
                   >
-                    Yopish
+                    ✕
                   </button>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider mb-2">
+                    ✨ IELTSPrep AI Pro
+                  </div>
+                  <h3 className="text-xl font-black">
+                    {pendingPaymentPlan === 'pro'
+                      ? 'PRO Oylik — 1 hafta cheksiz'
+                      : pendingPaymentPlan === 'plus'
+                      ? 'PLUS Tarifi — 15 kun cheksiz'
+                      : 'PRO Yillik — 1 oy cheksiz'}
+                  </h3>
+                  <div className="text-2xl font-black mt-1 text-amber-300">
+                    {pendingPaymentPlan === 'pro'
+                      ? "10 000 so'm"
+                      : pendingPaymentPlan === 'plus'
+                      ? "20 000 so'm"
+                      : "90 000 so'm"}
+                  </div>
                 </div>
-              )}
+
+                {/* Checkout Body */}
+                <div className="p-5 space-y-4 text-xs">
+                  <div className="space-y-1.5 text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <span className="text-emerald-400 font-black">✓</span> Cheksiz Energiya (xatolarda kamaymaydi)
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-emerald-400 font-black">✓</span> Barcha PRO AI Modellar (Claude &amp; GPT-4o)
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-emerald-400 font-black">✓</span> Cheksiz Speaking, Writing va Mock Testlar
+                    </div>
+                  </div>
+
+                  {/* Uzum Bank Card Box */}
+                  <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                      To‘lov usuli · Uzum Bank (P2P)
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-black text-white tracking-wider">
+                        4916 9903 7892 4150
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText('4916990378924150');
+                          setPaymentRequestedNotice('📋 Karta raqami nusxalandi!');
+                          setTimeout(() => setPaymentRequestedNotice(null), 2500);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] font-black text-white cursor-pointer"
+                      >
+                        Nusxalash
+                      </button>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Karta egasi: <span className="text-white font-bold">Doniyor G&apos;aniboyev</span>
+                    </div>
+                  </div>
+
+                  {paymentRequestedNotice ? (
+                    <div className="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-center">
+                      {paymentRequestedNotice}
+                    </div>
+                  ) : (
+                    <div className="space-y-2 pt-1">
+                      <a
+                        href="https://t.me/doniyor12345t"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black flex items-center justify-center gap-2 transition"
+                      >
+                        Telegramga chek yuborish (@doniyor12345t)
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleSendPaymentRequest}
+                        className="w-full py-3 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-blue-500/25 cursor-pointer transition"
+                      >
+                        To‘lov qildim — Obunani yoqish
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
