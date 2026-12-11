@@ -902,29 +902,44 @@ export default function AuthPage() {
                         </div>
                       </div>
 
-                      {/* Uzum Bank Card Box */}
-                      <div className="p-3.5 rounded-xl bg-zinc-900 border border-zinc-800 space-y-2 text-xs">
-                        <div className="text-[11px] font-bold text-zinc-400">
-                          Uzum Bank kartasiga o‘tkazma (P2P):
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-sm font-black text-white tracking-wider">
-                            4916 9903 7892 4150
+                      {/* Visa Card Box */}
+                      <div className="p-3.5 rounded-xl bg-zinc-900 border border-zinc-800 space-y-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-zinc-300">
+                            Karta ma&apos;lumotlari (Faqat VISA)
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText('4916990378924150');
-                              setPaymentRequestedNotice('📋 Karta raqami nusxalandi!');
-                              setTimeout(() => setPaymentRequestedNotice(null), 2500);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-white cursor-pointer"
-                          >
-                            Nusxalash
-                          </button>
+                          <span className="px-2 py-0.5 rounded bg-blue-600/20 text-blue-400 font-black text-[10px]">
+                            VISA
+                          </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400">
-                          Karta egasi: <span className="text-white font-bold">Doniyor G&apos;aniboyev</span>
+                        <div>
+                          <label className="block text-zinc-400 mb-1">Visa karta raqami</label>
+                          <input
+                            type="text"
+                            maxLength={19}
+                            placeholder="4916 0000 0000 0000"
+                            className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-zinc-400 mb-1">Amal qilish muddati</label>
+                            <input
+                              type="text"
+                              maxLength={5}
+                              placeholder="MM / YY"
+                              className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-zinc-400 mb-1">CVC / CVV</label>
+                            <input
+                              type="password"
+                              maxLength={4}
+                              placeholder="123"
+                              className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -968,7 +983,7 @@ export default function AuthPage() {
                     </div>
 
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      To‘lovni Uzum Bank kartasiga o‘tkazib, chekni Telegram (@doniyor12345t) ga yuboring. Admin tasdiqlashi bilan cheksiz energiya yoqiladi.
+                      Obunani rasmiylashtirish tugmasini bosish orqali siz Visa kartangizdan ko‘rsatilgan summani yechib olishga rozilik bildirasiz.
                     </p>
 
                     {paymentRequestedNotice ? (
@@ -976,23 +991,13 @@ export default function AuthPage() {
                         {paymentRequestedNotice}
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={handleSendPaymentRequest}
-                          className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-black text-xs cursor-pointer transition"
-                        >
-                          Obunani rasmiylashtirish
-                        </button>
-                        <a
-                          href="https://t.me/doniyor12345t"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center justify-center transition"
-                        >
-                          Telegramga chek yuborish (@doniyor12345t)
-                        </a>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSendPaymentRequest}
+                        className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-black text-xs cursor-pointer transition"
+                      >
+                        Obunani rasmiylashtirish
+                      </button>
                     )}
                   </div>
                 </div>
