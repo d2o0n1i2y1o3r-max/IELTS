@@ -820,26 +820,68 @@ export default function AuthPage() {
           </div>
 
           {pendingPaymentPlan && !(existingProfile.planPaid || existingProfile.isAdmin) && (
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5 text-xs">
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3 text-xs">
               <div className="font-black text-amber-500">
-                💳 To‘lov qilinmagan ({pendingPaymentPlan === 'pro' ? "PRO Oylik — 10 000 so'm" : pendingPaymentPlan === 'plus' ? "PLUS Tarifi — 20 000 so'm" : "PRO Yillik — 90 000 so'm"})
+                💳 To‘lov qilish ({pendingPaymentPlan === 'pro' ? "PRO Oylik — 10 000 so'm" : pendingPaymentPlan === 'plus' ? "PLUS Tarifi — 20 000 so'm" : "PRO Yillik — 90 000 so'm"})
               </div>
+
+              <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-black text-slate-900 dark:text-white tracking-wider">
+                    4916 9903 7892 4150
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText('4916990378924150');
+                      setPaymentRequestedNotice('📋 Karta raqami nusxalandi!');
+                      setTimeout(() => setPaymentRequestedNotice(null), 2500);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-[11px] font-black text-slate-800 dark:text-slate-200 cursor-pointer"
+                  >
+                    Nusxalash
+                  </button>
+                </div>
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  Karta egasi: <span className="text-slate-900 dark:text-white font-black">Doniyor G&apos;aniboyev</span> (Uzum Bank)
+                </div>
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  Chek yuborish:{' '}
+                  <a
+                    href="https://t.me/doniyor12345t"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sky-500 hover:underline font-black"
+                  >
+                    @doniyor12345t (Telegram)
+                  </a>
+                </div>
+              </div>
+
               <p className="text-slate-600 dark:text-slate-300">
-                Obuna pul tashlanmasdan bepulga yoqilmaydi. To‘lovni amalga oshirganingizdan so‘ng so‘rov yuboring — Admin tasdiqlashi bilan cheksiz energiya yoqiladi.
+                Yuqoridagi kartaga to‘lovni o‘tkazing, chekni Telegramga yuboring va quyidagi tugmani bosing — Admin tasdiqlashi bilan cheksiz energiya yoqiladi.
               </p>
               {paymentRequestedNotice ? (
                 <div className="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-500 font-bold">
                   {paymentRequestedNotice}
                 </div>
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleSendPaymentRequest}
                     className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black cursor-pointer"
                   >
-                    To‘lov so‘rovini yuborish
+                    To‘lov qildim (So‘rov yuborish)
                   </button>
+                  <a
+                    href="https://t.me/doniyor12345t"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black"
+                  >
+                    Telegramga chek yuborish
+                  </a>
                   <button
                     type="button"
                     onClick={() => setPendingPaymentPlan(null)}
