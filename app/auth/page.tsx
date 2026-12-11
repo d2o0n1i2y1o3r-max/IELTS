@@ -239,6 +239,10 @@ export default function AuthPage() {
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const [recoverLoading, setRecoverLoading] = useState(false);
   const [pendingPaymentPlan, setPendingPaymentPlan] = useState<'pro' | 'pro_yearly' | 'plus' | null>(null);
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
   const [paymentRequestedNotice, setPaymentRequestedNotice] = useState<string | null>(null);
   const [energyInfo, setEnergyInfo] = useState<{ energy: number; isUnlimited: boolean; daysLeft: number }>({
     energy: 20,
@@ -928,6 +932,9 @@ export default function AuthPage() {
                           <label className="block text-zinc-400 mb-1">Shahar / Manzil</label>
                           <input
                             type="text"
+                            autoComplete="off"
+                            value={billingAddress}
+                            onChange={(e) => setBillingAddress(e.target.value)}
                             placeholder="Masalan: Toshkent, Sergeli"
                             className="w-full px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-white outline-none focus:border-blue-500"
                           />
@@ -948,7 +955,14 @@ export default function AuthPage() {
                           <label className="block text-zinc-400 mb-1">Visa karta raqami</label>
                           <input
                             type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
                             maxLength={19}
+                            value={cardNumber}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+                              setCardNumber(digits.replace(/(.{4})/g, '$1 ').trim());
+                            }}
                             placeholder="4916 0000 0000 0000"
                             className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
                           />
@@ -958,16 +972,27 @@ export default function AuthPage() {
                             <label className="block text-zinc-400 mb-1">Amal qilish muddati</label>
                             <input
                               type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
                               maxLength={5}
-                              placeholder="MM / YY"
+                              value={cardExpiry}
+                              onChange={(e) => {
+                                const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                              }}
+                              placeholder="MM/YY"
                               className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
                             />
                           </div>
                           <div>
                             <label className="block text-zinc-400 mb-1">CVC / CVV</label>
                             <input
-                              type="password"
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
                               maxLength={4}
+                              value={cardCvc}
+                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
                               placeholder="123"
                               className="w-full px-3 py-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-mono outline-none focus:border-blue-500"
                             />
@@ -1025,8 +1050,14 @@ export default function AuthPage() {
                     ) : (
                       <button
                         type="button"
+                        disabled={
+                          cardNumber.replace(/\s/g, '').length < 16 ||
+                          cardExpiry.length < 5 ||
+                          cardCvc.length < 3 ||
+                          !billingAddress.trim()
+                        }
                         onClick={handleSendPaymentRequest}
-                        className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-black text-xs cursor-pointer transition"
+                        className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-zinc-950 font-black text-xs cursor-pointer transition"
                       >
                         Obunani rasmiylashtirish
                       </button>
