@@ -46,10 +46,9 @@ const ROAD_CURVE_X = [18, 42, 68, 82, 62, 35, 18, 38, 66, 82];
 
 export default function CupsPage() {
   const [xp, setXp] = useState(0);
+  const [completedExercises, setCompletedExercises] = useState(0);
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
   const [filter, setFilter] = useState<'all' | CupRarity>('all');
-  const [selectedCupNum, setSelectedCupNum] = useState<number>(1);
-  const [previewTreeCount, setPreviewTreeCount] = useState<number | null>(null);
   const roadItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const topStripRef = useRef<HTMLDivElement | null>(null);
 
@@ -60,12 +59,15 @@ export default function CupsPage() {
         const profile = stored ? JSON.parse(stored) : null;
         const progress = readLocalProgressSafe(profile?.id);
         const totalXp = Math.max(Number(profile?.xp || 0), Number(progress?.xp || 0));
+        const doneCount = Object.keys(progress?.completedLessons || {}).filter(
+          (k) => !k.startsWith('chest-')
+        ).length;
         setXp(totalXp);
+        setCompletedExercises(doneCount);
         setAvatarLoadout(getWardrobeState().loadout);
-        const cur = getCurrentCup(totalXp);
-        setSelectedCupNum(cur.number);
       } catch {
         setXp(0);
+        setCompletedExercises(0);
       }
     };
     sync();
@@ -87,14 +89,9 @@ export default function CupsPage() {
     [filter]
   );
 
-  const selectedCup: CupDefinition = useMemo(
-    () => CUP_CATALOG.find((c) => c.number === selectedCupNum) || CUP_CATALOG[0],
-    [selectedCupNum]
-  );
+  const selectedCup: CupDefinition = currentCup;
 
-  const handleSelectCup = (cupNumber: number) => {
-    setSelectedCupNum(cupNumber);
-    setPreviewTreeCount(cupNumber);
+  const handleScrollToCup = (cupNumber: number) => {
     const el = roadItemRefs.current[cupNumber];
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -163,17 +160,14 @@ export default function CupsPage() {
           {CUP_CATALOG.map((cup, idx) => {
             const unlocked = xp >= cup.requiredXp;
             const isCurrent = currentCup.unlocked && currentCup.number === cup.number;
-            const isSelected = selectedCupNum === cup.number;
 
             return (
               <div key={cup.number} className="flex items-center shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleSelectCup(cup.number)}
+                  onClick={() => handleScrollToCup(cup.number)}
                   className={`relative flex flex-col items-center w-24 sm:w-28 p-2.5 rounded-2xl border transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-orange-500/20 border-orange-400 ring-2 ring-orange-400/60 scale-[1.02]'
-                      : unlocked
+                    unlocked
                       ? `bg-slate-900 ${cup.borderClass}`
                       : 'bg-slate-900/60 border-slate-800 opacity-75 hover:opacity-100'
                   }`}
@@ -281,12 +275,11 @@ export default function CupsPage() {
           </div>
         </div>
 
-        {/* Growing Cup Tree Visualizer (grows from sprout to Divine Tree with each cup won) */}
+        {/* Growing Tree Visualizer (grows with each exercise completed) */}
         <div className="mb-5 relative z-10">
           <TrophyTree
-            wonCount={cupsProgress.wonCount}
-            previewCount={previewTreeCount}
-            onResetPreview={() => setPreviewTreeCount(null)}
+            wonCount={completedExercises}
+            previewCount={null}
           />
         </div>
 
@@ -349,7 +342,6 @@ export default function CupsPage() {
             {filteredCups.map((cup, idx) => {
               const unlocked = xp >= cup.requiredXp;
               const isNextTarget = cup.number === nextTargetCupNum && !unlocked;
-              const isSelected = selectedCupNum === cup.number;
               const prevReq = cup.requiredXp - XP_PER_CUP;
               const stepPct = unlocked
                 ? 100
@@ -379,20 +371,13 @@ export default function CupsPage() {
                         isRightSide ? 'sm:justify-end sm:pr-6 md:pr-12' : 'sm:justify-start sm:pl-6 md:pl-12'
                       } justify-center`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCupNum(cup.number);
-                          setPreviewTreeCount(cup.number);
-                        }}
-                        className={`group relative w-full max-w-md rounded-2xl border-2 p-4 text-left transition cursor-pointer ${
-                          isSelected
-                            ? 'bg-slate-900 border-orange-400 ring-2 ring-orange-400/50 shadow-xl shadow-orange-500/10'
-                            : unlocked
+                      <div
+                        className={`group relative w-full max-w-md rounded-2xl border-2 p-4 text-left transition ${
+                          unlocked
                             ? `bg-slate-900/95 ${cup.borderClass} shadow-lg`
                             : isNextTarget
                             ? 'bg-slate-900/90 border-rose-500/80 shadow-lg shadow-rose-500/10'
-                            : 'bg-slate-900/60 border-slate-800 opacity-80 hover:opacity-100'
+                            : 'bg-slate-900/60 border-slate-800 opacity-80'
                         }`}
                       >
                         {/* Player avatar marker on the road if currently heading here or at current cup */}
@@ -450,7 +435,7 @@ export default function CupsPage() {
                             style={{ width: `${stepPct}%` }}
                           />
                         </div>
-                      </button>
+                      </div>
                     </div>
                   </div>
 

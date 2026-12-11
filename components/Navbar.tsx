@@ -32,7 +32,7 @@ import {
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
 import UzbekAvatar from './UzbekAvatar';
-import { getWardrobeState, AvatarLoadout } from '@/lib/gamification';
+import { getWardrobeState, isAdminMode, AvatarLoadout } from '@/lib/gamification';
 import { useTranslation } from 'react-i18next';
 import { getStoredUser, logoutUser, UserProfile } from '@/lib/userAuth';
 
@@ -146,6 +146,7 @@ export default function Navbar() {
       items: [
         { href: '/settings', label: 'Sozlamalar', icon: Settings },
         { href: '/history', label: t('nav.history') || 'Tarix va Tahlil', icon: History },
+        ...(isAdminMode() ? [{ href: '/admin', label: 'Admin Panel', icon: ShieldCheck }] : []),
       ],
     },
   ];
