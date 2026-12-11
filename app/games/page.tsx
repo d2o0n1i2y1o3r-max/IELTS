@@ -1,110 +1,92 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Car,
-  Bomb,
-  Crosshair,
-  Layers,
-  Gamepad2,
+  Play,
+  Maximize2,
+  Minimize2,
+  Volume2,
+  VolumeX,
   Zap,
   Trophy,
   RotateCcw,
-  Timer,
-  Flame,
-  CheckCircle2,
-  XCircle,
+  Mic,
+  MicOff,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Heart,
+  Sparkles,
 } from 'lucide-react';
 import { awardLearnXp, readLocalProgressSafe } from '@/lib/learn-xp';
 
-type GameTab = 'race' | 'bomb' | 'sniper' | 'memory';
+type ActiveGame = 'runner' | 'speak_or_die' | 'speaking_challenge';
+type Difficulty = 'easy' | 'medium' | 'hard';
+type Topic = 'Aralash' | 'Predloglar' | 'Kollokatsiyalar' | 'Idiomalar';
 
-interface QuizItem {
+interface RunnerQuestion {
+  topic: Exclude<Topic, 'Aralash'>;
   q: string;
-  opts: string[];
-  a: string;
-  explain: string;
+  options: [string, string, string];
+  answer: string;
 }
 
-const RACE_QUESTIONS: QuizItem[] = [
-  { q: '"Ubiquitous" so‘zining ma’nosi nima?', opts: ['Hamma joyda uchraydigan', 'Juda kamyob', 'Qadimiy', 'Shubhali'], a: 'Hamma joyda uchraydigan', explain: 'Ubiquitous = found everywhere.' },
-  { q: 'Qaysi gap grammatik jihatdan to‘g‘ri?', opts: ['Hardly had I arrived when it rained.', 'Hardly I arrived when it rained.', 'Hardly had I arrived than it rained.', 'Hardly did I arrived when it rained.'], a: 'Hardly had I arrived when it rained.', explain: 'Inversion: Hardly + had + S + V3 + when.' },
-  { q: '"Mitigate" so‘zining sinonimi qaysi?', opts: ['Alleviate', 'Aggravate', 'Exacerbate', 'Proliferate'], a: 'Alleviate', explain: 'Mitigate / Alleviate = yumshatmoq, kamaytirmoq.' },
-  { q: 'IELTS Writing Task 2 da "However" dan keyin nima qo‘yiladi?', opts: ['Vergul (,)', 'Ikki nuqta (:)', 'Nuqtali vergul (;)', 'Hech narsa'], a: 'Vergul (,)', explain: 'However, ... vergul bilan ajratiladi.' },
-  { q: '"Proliferate" fe’lining ma’nosi:', opts: ['Tez ko‘paymoq', 'Yo‘qolib ketmoq', 'To‘xtab qolmoq', 'Kamaymoq'], a: 'Tez ko‘paymoq', explain: 'Proliferate = multiply or increase rapidly.' },
-  { q: '"Ephemeral" so‘zining antonimi qaysi?', opts: ['Permanent', 'Brief', 'Temporary', 'Fleeting'], a: 'Permanent', explain: 'Ephemeral (qisqa muddatli) ↔ Permanent (doimiy).' },
-  { q: 'Bo‘sh joyni to‘ldiring: "The data ___ that sales rose sharply."', opts: ['indicates', 'indicate', 'indicating', 'are indicate'], a: 'indicates', explain: 'Academic style: The data indicates (singular).' },
-  { q: '"Exacerbate" nimani anglatadi?', opts: ['Yomonlashtirmoq', 'Yaxshilamoq', 'Tushuntirmoq', 'Tekshirmoq'], a: 'Yomonlashtirmoq', explain: 'Exacerbate = make a problem worse.' },
+const RUNNER_QUESTIONS: RunnerQuestion[] = [
+  { topic: 'Predloglar', q: 'She is interested ___ learning academic English.', options: ['in', 'on', 'at'], answer: 'in' },
+  { topic: 'Predloglar', q: 'The results depend ___ accurate data analysis.', options: ['on', 'of', 'for'], answer: 'on' },
+  { topic: 'Predloglar', q: 'He is responsible ___ managing the whole project.', options: ['for', 'with', 'to'], answer: 'for' },
+  { topic: 'Kollokatsiyalar', q: 'We need to ___ a decision before Friday.', options: ['make', 'do', 'take'], answer: 'make' },
+  { topic: 'Kollokatsiyalar', q: 'Scientists ___ research on climate change.', options: ['conduct', 'make', 'create'], answer: 'conduct' },
+  { topic: 'Kollokatsiyalar', q: 'The new policy had a ___ impact on sales.', options: ['profound', 'heavy', 'tall'], answer: 'profound' },
+  { topic: 'Idiomalar', q: '"Once in a blue moon" nimani anglatadi?', options: ['Juda kamdan-kam', 'Har kuni', 'Kechasi'], answer: 'Juda kamdan-kam' },
+  { topic: 'Idiomalar', q: '"A piece of cake" ma’nosi nima?', options: ['Juda oson ish', 'Shirin taom', 'Qiyin muammo'], answer: 'Juda oson ish' },
+  { topic: 'Idiomalar', q: '"Break the ice" nimani bildiradi?', options: ['Suhbatni boshlash', 'Muzni sindirish', 'Urushish'], answer: 'Suhbatni boshlash' },
 ];
 
-const BOMB_QUESTIONS: QuizItem[] = [
-  { q: '"Scrutinize" — qaysi simni kesish kerak?', opts: ['Sinchkovlik bilan tekshirmoq', 'Tezda unutmoq', 'Yashirib qo‘ymoq', 'Buzib tashlamoq'], a: 'Sinchkovlik bilan tekshirmoq', explain: 'Scrutinize = examine closely.' },
-  { q: '"Lucrative" — to‘g‘ri tarjimani tanlang!', opts: ['Serdaromad / foydali', 'Zararli', 'Xavfli', 'Zerikarli'], a: 'Serdaromad / foydali', explain: 'Lucrative = producing a great deal of profit.' },
-  { q: '"Not only ___ smart, but also hardworking."', opts: ['is he', 'he is', 'does he', 'he does'], a: 'is he', explain: 'Inversion after Not only: is he.' },
-  { q: '"Unprecedented" ma’nosi:', opts: ['Misli ko‘rilmagan', 'Oddiy', 'Kutilgan', 'Takroriy'], a: 'Misli ko‘rilmagan', explain: 'Unprecedented = never done or known before.' },
-  { q: '"Plausible" so‘zining ma’nosi:', opts: ['Ishonarli / haqiqatga yaqin', 'Imkonsiz', 'Yolg‘on', 'Kulgili'], a: 'Ishonarli / haqiqatga yaqin', explain: 'Plausible = seeming reasonable or probable.' },
-  { q: '"Despite ___ tired, she finished the essay."', opts: ['being', 'of being', 'she was', 'to be'], a: 'being', explain: 'Despite + V-ing / noun (never "Despite of").' },
+const SPEAKING_TOPICS = [
+  'Describe a memorable journey you have taken.',
+  'Talk about a skill you would like to learn in the future.',
+  'Describe a book or movie that influenced you.',
+  'What are the advantages and disadvantages of social media?',
+  'Describe your favorite place in your hometown.',
+  'Talk about an important goal you achieved recently.',
 ];
-
-const SNIPER_ROUNDS: Array<{ prompt: string; targets: string[]; correct: string }> = [
-  { prompt: '🎯 "IMPORTANT" ning Band 8.5 sinonimini nishonga oling!', targets: ['Paramount', 'Trivial', 'Obsolete', 'Ambiguous'], correct: 'Paramount' },
-  { prompt: '🎯 "REDUCE" ning akademik sinonimini oting!', targets: ['Mitigate', 'Amplify', 'Escalate', 'Provoke'], correct: 'Mitigate' },
-  { prompt: '🎯 "SHOW / EXPLAIN" ning akademik sinonimini oting!', targets: ['Illustrate', 'Conceal', 'Neglect', 'Distort'], correct: 'Illustrate' },
-  { prompt: '🎯 "BIG / LARGE" ning Band 8.5 sinonimini oting!', targets: ['Substantial', 'Meager', 'Negligible', 'Fragile'], correct: 'Substantial' },
-  { prompt: '🎯 "PROBLEM" ning akademik sinonimini oting!', targets: ['Predicament', 'Triumph', 'Harmony', 'Remedy'], correct: 'Predicament' },
-  { prompt: '🎯 "FAST / QUICK" ning akademik sinonimini oting!', targets: ['Accelerated', 'Sluggish', 'Stagnant', 'Dormant'], correct: 'Accelerated' },
-];
-
-const MEMORY_PAIRS = [
-  { id: 'm1', a: 'Important', b: 'Paramount' },
-  { id: 'm2', a: 'Reduce', b: 'Alleviate' },
-  { id: 'm3', a: 'Big', b: 'Substantial' },
-  { id: 'm4', a: 'Problem', b: 'Dilemma' },
-  { id: 'm5', a: 'Show', b: 'Illustrate' },
-  { id: 'm6', a: 'Fast', b: 'Rapid' },
-];
-
-function shuffleArray<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 export default function GamesPage() {
-  const [tab, setTab] = useState<GameTab>('race');
+  const [activeGame, setActiveGame] = useState<ActiveGame>('runner');
   const [xp, setXp] = useState(0);
   const [toast, setToast] = useState('');
+  const [muted, setMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
-  // 1. RACE STATE
-  const [raceStarted, setRaceStarted] = useState(false);
-  const [playerPos, setPlayerPos] = useState(0); // 0..100
-  const [aiPos, setAiPos] = useState(0); // 0..100
-  const [raceQIdx, setRaceQIdx] = useState(0);
-  const [raceWinner, setRaceWinner] = useState<'player' | 'ai' | null>(null);
+  // Runner state
+  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [topic, setTopic] = useState<Topic>('Aralash');
+  const [runnerPlaying, setRunnerPlaying] = useState(false);
+  const [runnerOver, setRunnerOver] = useState(false);
+  const [lane, setLane] = useState<0 | 1 | 2>(1);
+  const [jumping, setJumping] = useState(false);
+  const [lives, setLives] = useState(3);
+  const [runnerScore, setRunnerScore] = useState(0);
+  const [qIndex, setQIndex] = useState(0);
+  const [gateProgress, setGateProgress] = useState(0); // 0..100
 
-  // 2. BOMB STATE
-  const [bombActive, setBombActive] = useState(false);
-  const [bombTimeLeft, setBombTimeLeft] = useState(15);
-  const [bombStage, setBombStage] = useState(0); // 0..4
-  const [bombStatus, setBombStatus] = useState<'playing' | 'defused' | 'exploded'>('playing');
+  // Speak or Die state
+  const [sodActive, setSodActive] = useState(false);
+  const [sodSeconds, setSodSeconds] = useState(60);
+  const [sawDistance, setSawDistance] = useState(100); // 100 = safe, 0 = hits Preppy
+  const [sodMicOn, setSodMicOn] = useState(false);
+  const [sodResult, setSodResult] = useState<'won' | 'lost' | null>(null);
+  const lastVoiceRef = useRef<number>(Date.now());
 
-  // 3. SNIPER STATE
-  const [sniperIdx, setSniperIdx] = useState(0);
-  const [sniperScore, setSniperScore] = useState(0);
-  const [sniperStreak, setSniperStreak] = useState(0);
-
-  // 4. MEMORY STATE
-  const [cards, setCards] = useState<Array<{ uid: string; pairId: string; text: string }>>([]);
-  const [flippedIdx, setFlippedIdx] = useState<number[]>([]);
-  const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
-  const [memoryMoves, setMemoryMoves] = useState(0);
+  // Speaking Challenge wheel state
+  const [wheelSpinning, setWheelSpinning] = useState(false);
+  const [wheelTopic, setWheelTopic] = useState<string | null>(null);
+  const [wheelTimer, setWheelTimer] = useState(0);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? '' : p)), 3000);
+    setTimeout(() => setToast((p) => (p === msg ? '' : p)), 2800);
   };
 
   const grantXp = useCallback((amount: number) => {
@@ -130,444 +112,533 @@ export default function GamesPage() {
     } catch {}
   }, []);
 
-  // Init memory cards
-  const resetMemory = useCallback(() => {
-    const raw: Array<{ uid: string; pairId: string; text: string }> = [];
-    MEMORY_PAIRS.forEach((p) => {
-      raw.push({ uid: `${p.id}-a`, pairId: p.id, text: p.a });
-      raw.push({ uid: `${p.id}-b`, pairId: p.id, text: p.b });
-    });
-    setCards(shuffleArray(raw));
-    setFlippedIdx([]);
-    setMatchedPairIds([]);
-    setMemoryMoves(0);
-  }, []);
+  const filteredQuestions = useMemo(() => {
+    const list =
+      topic === 'Aralash'
+        ? RUNNER_QUESTIONS
+        : RUNNER_QUESTIONS.filter((item) => item.topic === topic);
+    return list.length > 0 ? list : RUNNER_QUESTIONS;
+  }, [topic]);
 
-  useEffect(() => {
-    resetMemory();
-  }, [resetMemory]);
+  const currentRunnerQ = filteredQuestions[qIndex % filteredQuestions.length];
 
-  // Race AI movement
+  // Keyboard controls for IELTS Runner
   useEffect(() => {
-    if (!raceStarted || raceWinner) return;
+    if (activeGame !== 'runner' || !runnerPlaying || runnerOver) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        setLane((l) => (l > 0 ? ((l - 1) as 0 | 1 | 2) : 0));
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        setLane((l) => (l < 2 ? ((l + 1) as 0 | 1 | 2) : 2));
+      } else if (e.key === 'ArrowUp' || e.key === ' ') {
+        e.preventDefault();
+        setJumping(true);
+        setTimeout(() => setJumping(false), 380);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeGame, runnerPlaying, runnerOver]);
+
+  // Runner gate movement loop
+  useEffect(() => {
+    if (activeGame !== 'runner' || !runnerPlaying || runnerOver) return;
+    const stepMs = difficulty === 'easy' ? 75 : difficulty === 'medium' ? 50 : 32;
     const id = setInterval(() => {
-      setAiPos((prev) => {
-        const next = Math.min(100, prev + 2.8);
-        if (next >= 100) {
-          setRaceWinner('ai');
-          setRaceStarted(false);
+      setGateProgress((prev) => {
+        if (prev >= 100) {
+          const chosen = currentRunnerQ.options[lane];
+          if (chosen === currentRunnerQ.answer) {
+            setRunnerScore((s) => s + 1);
+            grantXp(15);
+            showToast('✅ To‘g‘ri yo‘lak! +15 XP!');
+          } else {
+            setLives((lv) => {
+              const nextLv = lv - 1;
+              if (nextLv <= 0) {
+                setRunnerOver(true);
+                setRunnerPlaying(false);
+              }
+              return nextLv;
+            });
+            showToast(`❌ Xato! To‘g‘ri javob: ${currentRunnerQ.answer}`);
+          }
+          setQIndex((i) => i + 1);
+          return 0;
+        }
+        // Slow down near gate in easy mode
+        const delta = difficulty === 'easy' && prev > 65 ? 1.4 : 2.5;
+        return prev + delta;
+      });
+    }, stepMs);
+    return () => clearInterval(id);
+  }, [activeGame, runnerPlaying, runnerOver, difficulty, lane, currentRunnerQ, grantXp]);
+
+  const startRunner = () => {
+    setLives(3);
+    setRunnerScore(0);
+    setGateProgress(0);
+    setLane(1);
+    setRunnerOver(false);
+    setRunnerPlaying(true);
+  };
+
+  // Speak or Die timer
+  useEffect(() => {
+    if (!sodActive || sodResult) return;
+    const id = setInterval(() => {
+      setSodSeconds((s) => {
+        if (s <= 1) {
+          setSodResult('won');
+          setSodActive(false);
+          grantXp(60);
+          showToast('🏆 60 soniya chidadingiz! Preppy qutqarildi! +60 XP!');
+          return 0;
+        }
+        return s - 1;
+      });
+      const silentMs = Date.now() - lastVoiceRef.current;
+      setSawDistance((d) => {
+        const next = silentMs > 2500 ? Math.max(0, d - 12) : Math.min(100, d + 6);
+        if (next <= 0) {
+          setSodResult('lost');
+          setSodActive(false);
         }
         return next;
       });
-    }, 600);
+    }, 1000);
     return () => clearInterval(id);
-  }, [raceStarted, raceWinner]);
+  }, [sodActive, sodResult, grantXp]);
 
-  const currentRaceQ = useMemo(() => {
-    const q = RACE_QUESTIONS[raceQIdx % RACE_QUESTIONS.length];
-    return { ...q, opts: shuffleArray(q.opts) };
-  }, [raceQIdx]);
-
-  const handleRaceAnswer = (opt: string) => {
-    if (!raceStarted || raceWinner) return;
-    if (opt === currentRaceQ.a) {
-      const nextPos = Math.min(100, playerPos + 20);
-      setPlayerPos(nextPos);
-      grantXp(10);
-      if (nextPos >= 100) {
-        setRaceWinner('player');
-        setRaceStarted(false);
-        grantXp(60);
-        showToast('🏆 POYGA G‘OLIBI! Finishga birinchi yetdingiz! +60 XP!');
-      } else {
-        showToast('🏎️ NITRO! +20% oldinga! +10 XP');
-      }
-    } else {
-      showToast('❌ Xato! Mashina sekinlashdi!');
-    }
-    setRaceQIdx((i) => i + 1);
-  };
-
-  // Bomb countdown
+  // Speaking Challenge timer
   useEffect(() => {
-    if (!bombActive || bombStatus !== 'playing') return;
+    if (wheelTimer <= 0) return;
     const id = setInterval(() => {
-      setBombTimeLeft((prev) => {
-        if (prev <= 1) {
-          setBombStatus('exploded');
-          setBombActive(false);
+      setWheelTimer((t) => {
+        if (t <= 1) {
+          grantXp(40);
+          showToast('🎡 Speaking Challenge yakunlandi! +40 XP!');
           return 0;
         }
-        return prev - 1;
+        return t - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [bombActive, bombStatus]);
+  }, [wheelTimer, grantXp]);
 
-  const currentBombQ = useMemo(() => {
-    const q = BOMB_QUESTIONS[bombStage % BOMB_QUESTIONS.length];
-    return { ...q, opts: shuffleArray(q.opts) };
-  }, [bombStage]);
-
-  const handleCutWire = (opt: string) => {
-    if (!bombActive || bombStatus !== 'playing') return;
-    if (opt === currentBombQ.a) {
-      if (bombStage >= 4) {
-        setBombStatus('defused');
-        setBombActive(false);
-        grantXp(50);
-        showToast('💣 Bomba zararsizlantirildi! +50 XP!');
-      } else {
-        setBombStage((s) => s + 1);
-        setBombTimeLeft((t) => Math.min(20, t + 4));
-        grantXp(10);
-        showToast('✅ To‘g‘ri sim kesildi! +4 soniya va +10 XP!');
-      }
-    } else {
-      setBombTimeLeft((t) => Math.max(0, t - 5));
-      showToast('⚡ Noto‘g‘ri sim! -5 soniya!');
-    }
-  };
-
-  // Sniper shuffled targets
-  const currentSniper = useMemo(() => {
-    const r = SNIPER_ROUNDS[sniperIdx % SNIPER_ROUNDS.length];
-    return { ...r, targets: shuffleArray(r.targets) };
-  }, [sniperIdx]);
-
-  const handleSniperShot = (target: string) => {
-    if (target === currentSniper.correct) {
-      setSniperScore((s) => s + 1);
-      setSniperStreak((s) => s + 1);
-      grantXp(15);
-      showToast('🎯 Aniq nishon! +15 XP!');
-      setSniperIdx((i) => i + 1);
-    } else {
-      setSniperStreak(0);
-      showToast('❌ Nishondan adashdingiz! Qayta oting.');
-    }
-  };
-
-  const handleFlipCard = (idx: number) => {
-    if (flippedIdx.length >= 2 || flippedIdx.includes(idx)) return;
-    const card = cards[idx];
-    if (matchedPairIds.includes(card.pairId)) return;
-
-    const nextFlipped = [...flippedIdx, idx];
-    setFlippedIdx(nextFlipped);
-
-    if (nextFlipped.length === 2) {
-      setMemoryMoves((m) => m + 1);
-      const c1 = cards[nextFlipped[0]];
-      const c2 = cards[nextFlipped[1]];
-      if (c1.pairId === c2.pairId) {
-        const nextMatched = [...matchedPairIds, c1.pairId];
-        setMatchedPairIds(nextMatched);
-        setFlippedIdx([]);
-        grantXp(10);
-        if (nextMatched.length === MEMORY_PAIRS.length) {
-          grantXp(40);
-          showToast('🧠 Barcha juftliklar topildi! +40 XP!');
-        }
-      } else {
-        setTimeout(() => setFlippedIdx([]), 700);
-      }
-    }
+  const spinWheel = () => {
+    if (wheelSpinning) return;
+    setWheelSpinning(true);
+    setTimeout(() => {
+      const pick = SPEAKING_TOPICS[Math.floor(Math.random() * SPEAKING_TOPICS.length)];
+      setWheelTopic(pick);
+      setWheelSpinning(false);
+      setWheelTimer(45);
+    }, 900);
   };
 
   return (
-    <div className="min-h-screen py-6 sm:py-8 px-3 sm:px-6 max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="min-h-screen py-6 sm:py-8 px-3 sm:px-6 max-w-4xl mx-auto space-y-6">
+      {/* Top Title matching GoPrep */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/15 text-orange-500 text-xs font-extrabold uppercase tracking-wider mb-2">
-            <Gamepad2 className="w-3.5 h-3.5" />
-            IELTS Prep Haqiqiy O&apos;yinlari
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            Poyga, Bomba, Snayper va Xotira
+            {activeGame === 'runner'
+              ? "IELTS Runner – IELTS grammatikasi bo‘yicha bepul o‘yin"
+              : activeGame === 'speak_or_die'
+              ? 'Speak or Die – 60 soniya to‘xtamay gapiring'
+              : 'Speaking Challenge – Barabanni aylantiring'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Haqiqiy bellashuv o&apos;yinlarini o&apos;ynab IELTS so&apos;z boyligi va tezligingizni oshiring!
+            Uch yo‘lak, bitta to‘g‘ri javob. Predloglar, kollokatsiyalar va idiomalar tezlikda.
           </p>
         </div>
-
         <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-500/15 text-amber-500 text-xs font-black self-start">
           <Zap className="w-4 h-4" /> {xp.toLocaleString()} XP
         </span>
       </div>
 
       {toast && (
-        <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-500 text-xs sm:text-sm font-black text-center animate-bounce">
+        <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-500 text-xs sm:text-sm font-black text-center">
           {toast}
         </div>
       )}
 
-      {/* Game Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        {[
-          { id: 'race' as GameTab, label: 'IELTS Poyga', icon: Car, activeCls: 'bg-gradient-to-r from-orange-500 to-rose-600 text-white' },
-          { id: 'bomb' as GameTab, label: 'Bomba Zararsizlantirish', icon: Bomb, activeCls: 'bg-gradient-to-r from-red-600 to-amber-600 text-white' },
-          { id: 'sniper' as GameTab, label: 'Snayper Nishoni', icon: Crosshair, activeCls: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white' },
-          { id: 'memory' as GameTab, label: 'Xotira Kartalari', icon: Layers, activeCls: 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white' },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
+      {/* MAIN GAME WINDOW (Dark Navy Card like Screenshot) */}
+      <div
+        className={`rounded-3xl bg-[#0B1120] border border-slate-800 shadow-2xl overflow-hidden text-white ${
+          fullscreen ? 'fixed inset-3 z-50 flex flex-col' : ''
+        }`}
+      >
+        {/* Top Bar inside Game Frame */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800/80 bg-[#0F172A]">
+          <div className="flex items-center gap-2 text-xs font-black">
+            <span className="w-2 h-2 rounded-full bg-sky-400" />
+            <span>
+              {activeGame === 'runner'
+                ? 'IELTS Runner'
+                : activeGame === 'speak_or_die'
+                ? 'Speak or Die'
+                : 'Speaking Challenge'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
             <button
-              key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
-              className={`flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs font-black transition cursor-pointer ${
-                active
-                  ? `${t.activeCls} shadow-lg`
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-              }`}
+              onClick={() => setMuted((m) => !m)}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+              title="Ovoz"
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{t.label}</span>
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
-          );
-        })}
+            <button
+              type="button"
+              onClick={() => setFullscreen((f) => !f)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              {fullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              {fullscreen ? 'Kichraytirish' : "To'liq ekran"}
+            </button>
+          </div>
+        </div>
+
+        {/* GAME 1: IELTS RUNNER */}
+        {activeGame === 'runner' && (
+          <div className="p-5 sm:p-8 flex-1 flex flex-col justify-center">
+            {!runnerPlaying && !runnerOver ? (
+              <div className="max-w-lg mx-auto w-full space-y-5">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-black leading-tight">
+                    Yugurishga<br />tayyormisiz?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                    Chetlaning, sakrang va to‘g‘ri javob tomon yuguring.
+                  </p>
+                </div>
+
+                {/* Qanday o'ynaladi */}
+                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5 text-xs">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    QANDAY O&apos;YNALADI
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-300">
+                    <span className="px-2 py-1 rounded bg-slate-800 font-mono">← → ↑</span>
+                    <span>Strelkalar — yo‘lak almashtiradi, probel tugmasi — sakratadi.</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-300">
+                    <span className="px-2 py-1 rounded bg-slate-800 font-mono">📱</span>
+                    <span>Yonga bosing — yo‘lak almashtiradi, yuqoriga bosing — sakraysiz.</span>
+                  </div>
+                </div>
+
+                {/* Qiyinlik */}
+                <div className="space-y-2">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    QIYINLIK
+                  </div>
+                  {(
+                    [
+                      { id: 'easy' as Difficulty, title: 'Oson', band: 'Band 4.0–5.5', desc: 'Sekinroq yugurasiz, har bir javob darvozasi oldidan esa dunyo sekinlashadi.' },
+                      { id: 'medium' as Difficulty, title: "O'rtacha", band: 'Band 6.0–7.0', desc: 'Bunda ham sekinroq yugurasiz, lekin savol oldidan dunyo sekinlashmaydi.' },
+                      { id: 'hard' as Difficulty, title: 'Qiyin', band: 'Band 7.5–9.0', desc: 'To‘liq tezlik. Savolni u sizga uchib kelayotganda o‘qiysiz.' },
+                    ]
+                  ).map((d) => {
+                    const active = difficulty === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDifficulty(d.id)}
+                        className={`w-full p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                          active
+                            ? 'bg-teal-950/60 border-teal-400'
+                            : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-white">
+                            {active ? '✓ ' : ''}{d.title}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-bold text-teal-300">
+                            {d.band}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-1">{d.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Mavzu */}
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                  <span className="font-bold text-slate-400 uppercase text-[10px]">MAVZU</span>
+                  <select
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value as Topic)}
+                    className="bg-transparent text-white font-bold outline-none cursor-pointer"
+                  >
+                    <option value="Aralash" className="bg-slate-900">Aralash</option>
+                    <option value="Predloglar" className="bg-slate-900">Predloglar</option>
+                    <option value="Kollokatsiyalar" className="bg-slate-900">Kollokatsiyalar</option>
+                    <option value="Idiomalar" className="bg-slate-900">Idiomalar</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={startRunner}
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/30 cursor-pointer transition"
+                >
+                  <Play className="w-4 h-4 fill-white" /> O&apos;ynash
+                </button>
+              </div>
+            ) : runnerOver ? (
+              <div className="max-w-md mx-auto text-center space-y-4 py-8">
+                <Trophy className="w-12 h-12 text-amber-400 mx-auto" />
+                <h3 className="text-2xl font-black">O&apos;yin tugadi!</h3>
+                <p className="text-sm text-slate-300">
+                  Siz <strong>{runnerScore}</strong> ta to‘g‘ri darvozadan o‘tdingiz!
+                </p>
+                <button
+                  type="button"
+                  onClick={startRunner}
+                  className="px-6 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" /> Qayta o&apos;ynash
+                </button>
+              </div>
+            ) : (
+              /* Active 3-Lane Runner Track */
+              <div className="max-w-xl mx-auto w-full space-y-4">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <div className="flex items-center gap-1 text-rose-400">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <Heart key={idx} className={`w-4 h-4 ${idx < lives ? 'fill-rose-500 text-rose-500' : 'text-slate-700'}`} />
+                    ))}
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400">
+                    Ball: {runnerScore}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRunnerPlaying(false)}
+                    className="text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    Chiqish
+                  </button>
+                </div>
+
+                {/* Question Banner */}
+                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-700 text-center">
+                  <p className="text-sm sm:text-base font-black text-white">{currentRunnerQ.q}</p>
+                </div>
+
+                {/* 3 Lanes */}
+                <div className="relative h-64 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-3 overflow-hidden">
+                  {/* Approaching Answer Gates */}
+                  {[0, 1, 2].map((lIdx) => (
+                    <div
+                      key={lIdx}
+                      onClick={() => setLane(lIdx as 0 | 1 | 2)}
+                      className={`relative border-r last:border-r-0 border-slate-800/80 flex flex-col items-center justify-between p-2 cursor-pointer transition ${
+                        lane === lIdx ? 'bg-sky-500/10' : ''
+                      }`}
+                    >
+                      <div
+                        className="w-full py-2 px-1 rounded-xl bg-indigo-600/90 border border-indigo-400 text-center text-xs font-black text-white shadow-md transition-all"
+                        style={{ marginTop: `${Math.min(72, gateProgress * 0.72)}%` }}
+                      >
+                        {currentRunnerQ.options[lIdx]}
+                      </div>
+
+                      {lane === lIdx && (
+                        <div className={`text-3xl transition-transform ${jumping ? '-translate-y-6 scale-110' : ''}`}>
+                          🏃
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mobile Touch Controls */}
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setLane((l) => (l > 0 ? ((l - 1) as 0 | 1 | 2) : 0))}
+                    className="w-12 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center cursor-pointer"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJumping(true);
+                      setTimeout(() => setJumping(false), 380);
+                    }}
+                    className="w-12 h-12 rounded-xl bg-orange-500 hover:bg-orange-600 flex items-center justify-center cursor-pointer"
+                  >
+                    <ArrowUp className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLane((l) => (l < 2 ? ((l + 1) as 0 | 1 | 2) : 2))}
+                    className="w-12 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center cursor-pointer"
+                  >
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* GAME 2: SPEAK OR DIE */}
+        {activeGame === 'speak_or_die' && (
+          <div className="p-6 sm:p-10 text-center space-y-5">
+            <div className="text-4xl animate-spin inline-block">⚙️</div>
+            <h2 className="text-2xl font-black">Speak or Die (60 soniya)</h2>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+              60 soniya to‘xtamay gapiring — aks holda arra Preppy&apos;ga yetadi! Har gapirganingizda &quot;Gapiryapman&quot; tugmasini bosing.
+            </p>
+            <div className="max-w-md mx-auto p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+              <div className="flex justify-between text-xs font-black">
+                <span className="text-rose-400">⏱️ {sodSeconds}s qoldi</span>
+                <span className="text-emerald-400">Xavfsizlik: {sawDistance}%</span>
+              </div>
+              <div className="h-3 rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-rose-500 to-emerald-500 transition-all" style={{ width: `${sawDistance}%` }} />
+              </div>
+            </div>
+            {sodResult ? (
+              <div className="space-y-3">
+                <p className="text-lg font-black text-amber-400">
+                  {sodResult === 'won' ? '🏆 Tabriklaymiz! Preppy qutqarildi! (+60 XP)' : '💥 Arra yetib keldi! Qayta urinib ko‘ring.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSodSeconds(60);
+                    setSawDistance(100);
+                    setSodResult(null);
+                    setSodActive(true);
+                    lastVoiceRef.current = Date.now();
+                  }}
+                  className="px-6 py-3 rounded-2xl bg-orange-500 font-black text-xs cursor-pointer"
+                >
+                  Qayta boshlash
+                </button>
+              </div>
+            ) : sodActive ? (
+              <button
+                type="button"
+                onClick={() => {
+                  lastVoiceRef.current = Date.now();
+                  setSodMicOn(true);
+                  setTimeout(() => setSodMicOn(false), 300);
+                }}
+                className={`px-6 py-4 rounded-2xl font-black text-sm inline-flex items-center gap-2 cursor-pointer transition ${
+                  sodMicOn ? 'bg-emerald-500 scale-105' : 'bg-sky-600 hover:bg-sky-500'
+                }`}
+              >
+                {sodMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+                Gapiryapman! (Bosib turing)
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSodSeconds(60);
+                  setSawDistance(100);
+                  setSodResult(null);
+                  setSodActive(true);
+                  lastVoiceRef.current = Date.now();
+                }}
+                className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 font-black text-sm cursor-pointer"
+              >
+                ▶ Boshlash
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* GAME 3: SPEAKING CHALLENGE */}
+        {activeGame === 'speaking_challenge' && (
+          <div className="p-6 sm:p-10 text-center space-y-5">
+            <Sparkles className="w-10 h-10 text-amber-400 mx-auto" />
+            <h2 className="text-2xl font-black">Speaking Challenge</h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Barabanni aylantiring, tasodifiy IELTS Speaking mavzusini oling va 45 soniya to‘xtamay gapiring!
+            </p>
+            {wheelTopic && (
+              <div className="max-w-md mx-auto p-4 rounded-2xl bg-slate-900 border border-amber-500/40 space-y-2">
+                <div className="text-xs font-black text-amber-400">🎯 SIZNING MAVZUYINGIZ:</div>
+                <p className="text-sm font-bold text-white">{wheelTopic}</p>
+                {wheelTimer > 0 && (
+                  <div className="text-xs font-black text-emerald-400">⏱️ {wheelTimer} soniya qoldi</div>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={spinWheel}
+              disabled={wheelSpinning}
+              className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 hover:brightness-110 font-black text-sm cursor-pointer"
+            >
+              {wheelSpinning ? '🎡 Aylanmoqda...' : '🎡 Barabanni aylantirish'}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* 1. IELTS POYGA */}
-      {tab === 'race' && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                🏎️ IELTS Poyga (Siz vs AI)
-              </h2>
-              <p className="text-xs text-slate-500">5 ta to‘g‘ri javob bilan finishga birinchi yeting va +60 XP yuting!</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setPlayerPos(0);
-                setAiPos(0);
-                setRaceWinner(null);
-                setRaceStarted(true);
-                setRaceQIdx((i) => i + 1);
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> {raceStarted ? 'Qayta boshlash' : 'Poygani boshlash'}
-            </button>
-          </div>
-
-          {/* Race Track */}
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-black text-emerald-400">
-                <span>🏎️ SIZNING MASHINANGIZ</span>
-                <span>{Math.round(playerPos)}% 🏁</span>
-              </div>
-              <div className="relative h-8 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center px-2">
-                <div
-                  className="h-full bg-emerald-500/20 absolute left-0 top-0 transition-all duration-300"
-                  style={{ width: `${playerPos}%` }}
-                />
-                <span
-                  className="text-xl transition-all duration-300 relative z-10"
-                  style={{ marginLeft: `calc(${Math.min(90, playerPos)}%)` }}
-                >
-                  🏎️
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-black text-rose-400">
-                <span>🤖 AI RAQIB</span>
-                <span>{Math.round(aiPos)}% 🏁</span>
-              </div>
-              <div className="relative h-8 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center px-2">
-                <div
-                  className="h-full bg-rose-500/20 absolute left-0 top-0 transition-all duration-300"
-                  style={{ width: `${aiPos}%` }}
-                />
-                <span
-                  className="text-xl transition-all duration-300 relative z-10"
-                  style={{ marginLeft: `calc(${Math.min(90, aiPos)}%)` }}
-                >
-                  🚓
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {raceWinner ? (
-            <div className={`p-5 rounded-2xl text-center space-y-2 border ${raceWinner === 'player' ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-rose-500/15 border-rose-500/40'}`}>
-              <Trophy className={`w-10 h-10 mx-auto ${raceWinner === 'player' ? 'text-amber-400' : 'text-rose-400'}`} />
-              <h3 className="text-lg font-black">
-                {raceWinner === 'player' ? 'TABRIKLAYMIZ! Siz poygada g‘olib bo‘ldingiz! 🏆 (+60 XP)' : 'AI raqib birinchi yetib keldi! Qayta urinib ko‘ring.'}
+      {/* Bottom: "Yana bepul o'yinlar" section matching Screenshot 2 */}
+      <div className="space-y-3 pt-2">
+        <h2 className="text-lg font-black text-slate-900 dark:text-white">Yana bepul o&apos;yinlar</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="rounded-2xl bg-[#0B1120] border border-slate-800 p-5 text-white flex items-center justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-base font-black">
+                {activeGame === 'speak_or_die' ? 'IELTS Runner' : 'Speak or Die'}
               </h3>
-            </div>
-          ) : raceStarted ? (
-            <div className="space-y-3">
-              <p className="text-base font-black text-slate-900 dark:text-white">{currentRaceQ.q}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {currentRaceQ.opts.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => handleRaceAnswer(opt)}
-                    className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-orange-500 hover:text-white text-left text-xs sm:text-sm font-bold transition cursor-pointer"
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p className="text-center text-xs text-slate-400 py-4">Boshlash uchun &quot;Poygani boshlash&quot; tugmasini bosing!</p>
-          )}
-        </div>
-      )}
-
-      {/* 2. BOMBA ZARARSIZLANTIRISH */}
-      {tab === 'bomb' && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                💣 Bomba Zararsizlantirish (5 bosqich)
-              </h2>
-              <p className="text-xs text-slate-500">Vaqt tugamasidan to‘g‘ri simni kesing! Barcha 5 sim kesilsa +50 XP!</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setBombStage(0);
-                setBombTimeLeft(15);
-                setBombStatus('playing');
-                setBombActive(true);
-              }}
-              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black cursor-pointer"
-            >
-              {bombActive ? 'Qayta boshlash' : 'Bombani ishga tushirish'}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-950 border border-slate-800">
-            <div className="flex items-center gap-2 text-rose-500 font-black text-lg">
-              <Timer className="w-5 h-5 animate-pulse" /> {bombTimeLeft} soniya
-            </div>
-            <div className="text-xs font-black text-amber-400">
-              Bosqich: {bombStage + 1} / 5
-            </div>
-          </div>
-
-          {bombStatus === 'defused' ? (
-            <div className="p-6 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-center space-y-2">
-              <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-              <h3 className="text-lg font-black text-emerald-500">Bomba muvaffaqiyatli zararsizlantirildi! (+50 XP)</h3>
-            </div>
-          ) : bombStatus === 'exploded' ? (
-            <div className="p-6 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-center space-y-2">
-              <XCircle className="w-10 h-10 text-rose-500 mx-auto" />
-              <h3 className="text-lg font-black text-rose-500">💥 BOOM! Vaqt tugadi! Qayta urinib ko‘ring.</h3>
-            </div>
-          ) : bombActive ? (
-            <div className="space-y-3">
-              <p className="text-base font-black">{currentBombQ.q}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {currentBombQ.opts.map((opt, idx) => {
-                  const wireColors = ['border-red-500', 'border-blue-500', 'border-emerald-500', 'border-amber-500'];
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => handleCutWire(opt)}
-                      className={`p-3.5 rounded-2xl border-l-4 ${wireColors[idx % 4]} border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-left text-xs sm:text-sm font-black transition cursor-pointer`}
-                    >
-                      ✂️ {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <p className="text-center text-xs text-slate-400 py-4">&quot;Bombani ishga tushirish&quot; tugmasini bosing!</p>
-          )}
-        </div>
-      )}
-
-      {/* 3. SNAYPER NISHONI */}
-      {tab === 'sniper' && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-black">
-              <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500">Aniq zarba: {sniperScore}</span>
-              <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5" /> Seriya: {sniperStreak}
-              </span>
-            </div>
-            <span className="text-xs text-slate-400 font-bold">Har aniq zarba = +15 XP</span>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center">
-            <p className="text-base sm:text-lg font-black text-emerald-400">{currentSniper.prompt}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {currentSniper.targets.map((target) => (
+              <p className="text-xs text-slate-400">
+                {activeGame === 'speak_or_die'
+                  ? '3 yo‘lakli IELTS grammatika poygasi.'
+                  : "60 soniya to'xtamay gapiring — aks holda arra Preppy'ga yetadi."}
+              </p>
               <button
-                key={target}
                 type="button"
-                onClick={() => handleSniperShot(target)}
-                className="group p-5 sm:p-6 rounded-2xl border-2 border-emerald-500/30 bg-slate-50 dark:bg-slate-800/80 hover:border-emerald-400 hover:bg-emerald-500/10 flex flex-col items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+                onClick={() => setActiveGame(activeGame === 'speak_or_die' ? 'runner' : 'speak_or_die')}
+                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Crosshair className="w-6 h-6 text-emerald-500 group-hover:scale-125 transition" />
-                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white">{target}</span>
+                <Play className="w-3.5 h-3.5 fill-white" /> Bepul o&apos;ynash
               </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 4. XOTIRA KARTALARI */}
-      {tab === 'memory' && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white">🧠 Xotira Kartalari (Sinonim Juftligi)</h2>
-              <p className="text-xs text-slate-500">Yopiq kartalarni ochib, oddiy so‘z va uning Band 8.5 sinonimini juftlang! Urinishlar: {memoryMoves}</p>
             </div>
-            <button
-              type="button"
-              onClick={resetMemory}
-              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black cursor-pointer"
-            >
-              Qayta aralashtirish
-            </button>
+            <div className="text-4xl shrink-0">{activeGame === 'speak_or_die' ? '🏃' : '⚙️'}</div>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            {cards.map((c, idx) => {
-              const isMatched = matchedPairIds.includes(c.pairId);
-              const isFlipped = flippedIdx.includes(idx) || isMatched;
-              return (
-                <button
-                  key={c.uid}
-                  type="button"
-                  onClick={() => handleFlipCard(idx)}
-                  className={`h-20 sm:h-24 rounded-2xl border-2 font-black text-xs sm:text-sm flex items-center justify-center p-2 transition cursor-pointer ${
-                    isMatched
-                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-500'
-                      : isFlipped
-                      ? 'bg-indigo-600 text-white border-indigo-400'
-                      : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-400 hover:border-indigo-400'
-                  }`}
-                >
-                  {isFlipped ? c.text : '❓'}
-                </button>
-              );
-            })}
+          <div className="rounded-2xl bg-[#0B1120] border border-slate-800 p-5 text-white flex items-center justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-base font-black">
+                {activeGame === 'speaking_challenge' ? 'IELTS Runner' : 'Speaking Challenge'}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {activeGame === 'speaking_challenge'
+                  ? 'Predloglar, kollokatsiyalar va idiomalar tezlikda.'
+                  : 'Barabanni aylantiring, mavzu oling, to‘xtamay gapiring.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveGame(activeGame === 'speaking_challenge' ? 'runner' : 'speaking_challenge')}
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" /> Bepul o&apos;ynash
+              </button>
+            </div>
+            <div className="text-4xl shrink-0">{activeGame === 'speaking_challenge' ? '🏃' : '🎡'}</div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
