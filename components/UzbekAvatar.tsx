@@ -554,25 +554,59 @@ export default function UzbekAvatar({
         <TorsoDetailsSvg item={topItem} />
       </g>
 
-      {/* Neck & Head */}
-      <rect x="91" y="70" width="18" height="18" rx="7" fill={skinShadow} />
-      <ellipse cx="70" cy="54" rx="5.5" ry="8.5" fill={skinShadow} />
-      <ellipse cx="130" cy="54" rx="5.5" ry="8.5" fill={skinShadow} />
-      <rect x="73" y="25" width="54" height="54" rx="26" fill={`url(#${skinGradId})`} />
+      {/* Neck & Realistic GTA-Style Sculpted Head */}
+      <path d="M90 70 L90 88 Q100 92 110 88 L110 70 Z" fill={skinShadow} />
+      <path d="M93 74 L96 86 M107 74 L104 86" stroke="#B47B56" strokeWidth="1.4" opacity="0.55" strokeLinecap="round" />
+
+      {/* Ears with inner shadow */}
+      <ellipse cx="72" cy="53" rx="4.5" ry="8" fill={skinShadow} />
+      <path d="M71 49 Q69 53 71 57" stroke="#9C6644" strokeWidth="1.3" fill="none" />
+      <ellipse cx="128" cy="53" rx="4.5" ry="8" fill={skinShadow} />
+      <path d="M129 49 Q131 53 129 57" stroke="#9C6644" strokeWidth="1.3" fill="none" />
+
+      {/* Sculpted Jawline & Face */}
       <path
-        d="M72 48 C70 28, 84 19, 100 19 C116 19, 130 28, 128 48 C123 35, 113 31, 100 32 C87 32, 77 35, 72 48 Z"
+        d="M74 42 C74 26, 86 21, 100 21 C114 21, 126 26, 126 42 L125 57 C124 66, 114 76, 100 78 C86 76, 76 66, 75 57 Z"
+        fill={`url(#${skinGradId})`}
+      />
+      {/* Cheekbone & Jaw Shading */}
+      <path
+        d="M76 56 C78 65, 87 74, 100 76 C113 74, 122 65, 124 56"
+        stroke="#B47B56"
+        strokeWidth="2.2"
+        opacity="0.35"
+        fill="none"
+      />
+      {/* Hair with natural volume */}
+      <path
+        d="M73 45 C71 25, 84 17, 100 17 C116 17, 129 25, 127 45 C122 33, 112 29, 100 30 C88 29, 78 33, 73 45 Z"
         fill={hair}
       />
-      <path d="M81 44 Q87 40 93 44" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M107 44 Q113 40 119 44" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
-      <ellipse cx="87" cy="51" rx="4.4" ry="4" fill="#FFFFFF" />
-      <circle cx="87" cy="51" r="2.7" fill="#1E293B" />
-      <circle cx="88" cy="50" r="1" fill="#FFFFFF" />
-      <ellipse cx="113" cy="51" rx="4.4" ry="4" fill="#FFFFFF" />
-      <circle cx="113" cy="51" r="2.7" fill="#1E293B" />
-      <circle cx="114" cy="50" r="1" fill="#FFFFFF" />
-      <path d="M100 52 Q102 58 98.5 60" stroke={skinShadow} strokeWidth="2" strokeLinecap="round" />
-      <path d="M91 66 Q100 72 109 66" stroke="#9F1239" strokeWidth="2.3" strokeLinecap="round" />
+      {/* Expressive Eyebrows */}
+      <path d="M80 43 Q87 39 94 42" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M106 42 Q113 39 120 43" stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round" />
+
+      {/* Realistic Eyes (Eyelid shadow + Iris + Specular Highlight) */}
+      <ellipse cx="87" cy="49.5" rx="5.2" ry="3.4" fill="#FFFFFF" />
+      <circle cx="87" cy="49.5" r="2.6" fill="#334155" />
+      <circle cx="87" cy="49.5" r="1.4" fill="#0F172A" />
+      <circle cx="88.1" cy="48.5" r="0.85" fill="#FFFFFF" />
+      <path d="M81.5 48 Q87 45 92.5 48" stroke="#0F172A" strokeWidth="1.4" fill="none" />
+
+      <ellipse cx="113" cy="49.5" rx="5.2" ry="3.4" fill="#FFFFFF" />
+      <circle cx="113" cy="49.5" r="2.6" fill="#334155" />
+      <circle cx="113" cy="49.5" r="1.4" fill="#0F172A" />
+      <circle cx="114.1" cy="48.5" r="0.85" fill="#FFFFFF" />
+      <path d="M107.5 48 Q113 45 118.5 48" stroke="#0F172A" strokeWidth="1.4" fill="none" />
+
+      {/* Sculpted Nose & Nostril Shadow */}
+      <path d="M100 47 L98.5 58 Q100 60 102.5 58.5" stroke="#B47B56" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+      <ellipse cx="98.5" cy="59.5" rx="1.4" ry="0.8" fill="#9C6644" opacity="0.6" />
+      <ellipse cx="101.8" cy="59.5" rx="1.4" ry="0.8" fill="#9C6644" opacity="0.6" />
+
+      {/* Realistic Lips */}
+      <path d="M92 66 Q100 64.5 108 66 Q100 68.5 92 66 Z" fill="#B95C5C" opacity="0.85" />
+      <path d="M93 67.5 Q100 71 107 67.5" stroke="#9F1239" strokeWidth="1.4" strokeLinecap="round" fill="none" />
 
       <HeadwearSvg item={headItem} />
     </svg>
