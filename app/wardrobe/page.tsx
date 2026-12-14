@@ -57,6 +57,13 @@ export default function WardrobePage() {
   useEffect(() => {
     syncOutfitTo3D(wardrobe.loadout);
   }, [wardrobe.loadout]);
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'SET_ROTATION', x: rotX, y: rotY, z: rotZ },
+      '*'
+    );
+  }, [rotX, rotY, rotZ]);
   const [rotX, setRotX] = useState(6);
   const [rotY, setRotY] = useState(0);
   const [rotZ, setRotZ] = useState(0);

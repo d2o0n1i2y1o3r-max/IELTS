@@ -481,9 +481,19 @@
       }
     }
 
+    // Listen for outfit & rotation changes from /wardrobe parent page
     window.addEventListener('message', (event) => {
       const data = event.data;
-      if (!data || data.type !== 'APPLY_OUTFIT' || !currentModel) return;
+      if (!data || !currentModel) return;
+      if (data.type === 'SET_ROTATION') {
+        currentModel.rotation.set(
+          THREE.MathUtils.degToRad(Number(data.x || 0)),
+          THREE.MathUtils.degToRad(Number(data.y || 0)),
+          THREE.MathUtils.degToRad(Number(data.z || 0))
+        );
+        return;
+      }
+      if (data.type !== 'APPLY_OUTFIT') return;
       const o = data.outfit || {};
       currentModel.traverse((obj) => {
         if (obj.isMesh && obj.material) {
