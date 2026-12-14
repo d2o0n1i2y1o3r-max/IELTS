@@ -21,6 +21,7 @@ import {
   Calendar,
   LogOut,
   Shirt,
+  Camera,
   Crown,
   Award,
   Medal,
@@ -224,6 +225,8 @@ export default function AuthPage() {
   const [existingProfile, setExistingProfile] = useState<Record<string, unknown> | null>(null);
   const [editMode, setEditMode] = useState<boolean>(false);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const photoInputRef = React.useRef<HTMLInputElement | null>(null);
   const [avatarLoadout, setAvatarLoadout] = useState<AvatarLoadout | null>(null);
   const [equippedBadgeId, setEquippedBadgeId] = useState<string | null>(null);
   const [liveXp, setLiveXp] = useState(0);
@@ -253,6 +256,9 @@ export default function AuthPage() {
     const syncWidgets = () => {
       const p = loadProfile();
       setAvatarLoadout(getWardrobeState().loadout);
+      try {
+        setProfilePhoto(localStorage.getItem('ieltso_profile_photo'));
+      } catch {}
       setEquippedBadgeId(getQuestPlayerState().equippedBadgeId);
       setLiveXp(Math.max(Number(p?.xp || 0), readLocalProgressSafe().xp || 0));
       setEnergyInfo(getEnergyState(p?.plan as string));
@@ -624,18 +630,57 @@ export default function AuthPage() {
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <div className="flex items-center gap-4">
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                      const canvas = document.createElement('canvas');
+                      const size = 256;
+                      canvas.width = size;
+                      canvas.height = size;
+                      const ctx = canvas.getContext('2d');
+                      if (ctx) {
+                        const minSide = Math.min(img.width, img.height);
+                        const sx = (img.width - minSide) / 2;
+                        const sy = (img.height - minSide) / 2;
+                        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        try {
+                          localStorage.setItem('ieltso_profile_photo', dataUrl);
+                          setProfilePhoto(dataUrl);
+                          window.dispatchEvent(new Event('ieltso_photo_changed'));
+                        } catch {}
+                      }
+                    };
+                    img.src = String(reader.result || '');
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
               <button
                 type="button"
-                onClick={() => router.push('/wardrobe')}
+                onClick={() => photoInputRef.current?.click()}
                 className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand-500/40 hover:border-brand-500 shadow-md transition shrink-0 group cursor-pointer"
-                title="3D Garderob sahifasiga o'tish"
+                title="Upload profile photo"
               >
-                <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
+                {profilePhoto ? (
+                  <img src={profilePhoto} alt={displayName} className="w-full h-full object-cover" />
+                ) : (
+                  <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
+                )}
                 <span
                   className="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-lg bg-brand-500 text-white flex items-center justify-center shadow"
                   aria-hidden="true"
                 >
-                  <Shirt className="w-3 h-3" />
+                  <Camera className="w-3 h-3" strokeWidth={1.5} />
                 </span>
               </button>
               <div>
