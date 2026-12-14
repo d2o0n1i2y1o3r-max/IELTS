@@ -142,7 +142,8 @@
     scene.fog = new THREE.FogExp2(0x0b101b, 0.045);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 1.45, 3.6);
+    // Start at a 3/4 side angle so the 3D depth & side profile are immediately visible
+    camera.position.set(2.4, 1.45, 2.7);
 
     // 2. Renderer with ACESFilmicToneMapping & Soft Shadows
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
