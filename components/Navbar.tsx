@@ -100,9 +100,9 @@ export default function Navbar() {
       title: 'MAIN',
       items: [
         { href: '/', label: 'Home', icon: Home },
-        { href: '/quests', label: 'Daily Study Plan', icon: CalendarCheck },
+        { href: '/study-plan', label: 'Daily Study Plan', icon: CalendarCheck },
+        { href: '/achievements', label: 'Achievements', icon: Award },
         { href: '/history', label: 'History & Analytics', icon: History },
-        { href: '/badges', label: 'Achievements', icon: Award },
       ],
     },
     {
