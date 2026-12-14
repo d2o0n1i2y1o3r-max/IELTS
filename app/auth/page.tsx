@@ -674,7 +674,9 @@ export default function AuthPage() {
                 {profilePhoto ? (
                   <img src={profilePhoto} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
-                  <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
+                  <div className="w-full h-full bg-slate-800 text-white flex items-center justify-center font-black text-xl">
+                    {displayName.slice(0, 1).toUpperCase()}
+                  </div>
                 )}
               </button>
               <div>
