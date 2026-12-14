@@ -356,12 +356,95 @@
     });
 
     // Listen for outfit changes from /wardrobe parent page
+    let jjkGroup = null;
+    function applyJjk3DAccessories(theme, headColor) {
+      if (jjkGroup && jjkGroup.parent) jjkGroup.parent.remove(jjkGroup);
+      if (!currentModel) return;
+      const slug = (theme || '').replace(/^jjk-/, '');
+      if (!slug) return;
+
+      jjkGroup = new THREE.Group();
+      const targetParent = headBone || currentModel;
+      targetParent.add(jjkGroup);
+      // Position relative to headBone (or model top if no headBone)
+      if (!headBone) jjkGroup.position.set(0, 1.62, 0);
+
+      const hairColorMap = {
+        gojo: 0xf8fafc,
+        sukuna: 0xfda4af,
+        itadori: 0xfb7185,
+        megumi: 0x0f172a,
+        nobara: 0xc2410c,
+        yuta: 0x0f172a,
+        toji: 0x090d16,
+        nanami: 0xfacc15,
+        geto: 0x090d16,
+        maki: 0x14532d,
+        todo: 0x0f172a,
+        choso: 0x1e1b4b,
+        hakari: 0xd97706,
+        inumaki: 0xe2e8f0,
+      };
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: hairColorMap[slug] || headColor || 0x1c1917,
+        roughness: 0.6,
+      });
+
+      // 3D Stylized Hair Cap
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        hairMat
+      );
+      hair.position.set(0, 0.08, -0.005);
+      jjkGroup.add(hair);
+
+      if (slug === 'gojo') {
+        const blindfold = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.108, 0.108, 0.055, 24),
+          new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 })
+        );
+        blindfold.position.set(0, 0.035, 0.01);
+        jjkGroup.add(blindfold);
+      } else if (slug === 'nanami' || slug === 'maki') {
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: slug === 'nanami' ? 0x10b981 : 0xdc2626,
+          roughness: 0.2,
+          metalness: 0.6,
+        });
+        [-0.038, 0.038].forEach((gx) => {
+          const lens = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.028, 0.02), glassMat);
+          lens.position.set(gx, 0.03, 0.095);
+          jjkGroup.add(lens);
+        });
+      } else if (slug === 'inumaki') {
+        const mask = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.106, 0.106, 0.08, 20),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+        );
+        mask.position.set(0, -0.02, 0.01);
+        jjkGroup.add(mask);
+      } else if (slug === 'choso') {
+        [-0.095, 0.095].forEach((px) => {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), hairMat);
+          bun.position.set(px, 0.14, 0);
+          jjkGroup.add(bun);
+        });
+        const bloodLine = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.016, 0.02),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b })
+        );
+        bloodLine.position.set(0, 0.025, 0.1);
+        jjkGroup.add(bloodLine);
+      }
+    }
+
     window.addEventListener('message', (event) => {
       const data = event.data;
       if (!data || data.type !== 'APPLY_OUTFIT' || !currentModel) return;
       const o = data.outfit || {};
       currentModel.traverse((obj) => {
         if (obj.isMesh && obj.material) {
+          obj.material = obj.material.clone();
           const matName = (obj.material.name || '').toLowerCase();
           if (matName.includes('joint') || matName.includes('accent')) {
             obj.material.color.set(o.secondaryColor || '#38bdf8');
@@ -371,6 +454,7 @@
           obj.material.needsUpdate = true;
         }
       });
+      applyJjk3DAccessories(o.animeTheme, o.headColor);
       if (o.name) {
         statusEl.textContent = `Kiyilgan: ${o.name} · Drag to orbit`;
       }
