@@ -28,7 +28,6 @@ import {
   Lock,
 } from 'lucide-react';
 import UzbekAvatar from '@/components/UzbekAvatar';
-import AvatarWardrobeModal from '@/components/AvatarWardrobeModal';
 import PlayerNameBadges from '@/components/PlayerNameBadges';
 import ThemeToggle from '@/components/ThemeToggle';
 import Logo from '@/components/Logo';
@@ -621,12 +620,6 @@ export default function AuthPage() {
 
     return (
       <div className="max-w-2xl mx-auto space-y-6 py-4">
-        <AvatarWardrobeModal
-          isOpen={wardrobeOpen}
-          onClose={() => setWardrobeOpen(false)}
-          userName={displayName}
-        />
-
         {/* Profile Card */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
