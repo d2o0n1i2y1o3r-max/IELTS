@@ -234,72 +234,8 @@ export default function WardrobePage() {
             />
           </div>
 
-          {/* 360° X/Y/Z Rotation Controls + Auto-spin */}
-          <div className="w-full space-y-2.5 text-[11px]">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setAutoSpin((s) => !s)}
-                className={`px-3 py-1.5 rounded-xl font-black flex items-center gap-1.5 cursor-pointer ${
-                  autoSpin ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                <RotateCw className={`w-3.5 h-3.5 ${autoSpin ? 'animate-spin' : ''}`} />
-                {autoSpin ? '360° Aylanmoqda' : '360° Avto-aylantirish'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRotX(6);
-                  setRotY(0);
-                  setRotZ(0);
-                  setAutoSpin(false);
-                }}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
-              >
-                Markazga
-              </button>
-            </div>
-
-            <div className="bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-2xl space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-indigo-400 w-6">Y:</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={360}
-                  value={Math.round(rotY)}
-                  onChange={(e) => setRotY(Number(e.target.value))}
-                  className="w-full accent-indigo-500 cursor-pointer"
-                />
-                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotY)}°</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sky-400 w-6">X:</span>
-                <input
-                  type="range"
-                  min={-45}
-                  max={45}
-                  value={Math.round(rotX)}
-                  onChange={(e) => setRotX(Number(e.target.value))}
-                  className="w-full accent-sky-500 cursor-pointer"
-                />
-                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotX)}°</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-emerald-400 w-6">Z:</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={360}
-                  value={Math.round(rotZ)}
-                  onChange={(e) => setRotZ(Number(e.target.value))}
-                  className="w-full accent-emerald-500 cursor-pointer"
-                />
-                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotZ)}°</span>
-              </div>
-            </div>
-
+          {/* Reset button */}
+          <div className="w-full">
             <button
               type="button"
               onClick={handleResetEveryday}
