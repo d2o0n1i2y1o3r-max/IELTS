@@ -347,13 +347,23 @@ export function OutfitItemPreview({ item, size = 64 }: { item: OutfitItem; size?
   const uid = useId().replace(/:/g, '');
 
   if (item.slot === 'fullSkin') {
+    const isJjk = item.collection === 'jujutsu' || Boolean(item.animeTheme);
+    const badgeEmoji = isJjk ? '⚡' : '👑';
     return (
-      <UzbekAvatar
-        loadout={{ fullSkin: item.id }}
-        variant="full"
-        size={Math.round(size * 0.72)}
-        className="drop-shadow-md"
-      />
+      <div
+        style={{
+          width: size,
+          height: size,
+          background: `linear-gradient(135deg, ${item.primaryColor} 0%, ${item.secondaryColor} 100%)`,
+          borderColor: item.accentColor || '#38bdf8',
+        }}
+        className="rounded-xl border-2 flex flex-col items-center justify-center shadow-inner relative overflow-hidden"
+      >
+        <span className="text-xl drop-shadow">{badgeEmoji}</span>
+        <span className="text-[8px] font-black uppercase tracking-wider text-white/90 mt-0.5 px-1 text-center truncate w-full">
+          {isJjk ? 'JJK 3D' : 'MILLIY'}
+        </span>
+      </div>
     );
   }
 
