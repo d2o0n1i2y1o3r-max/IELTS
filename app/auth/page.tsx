@@ -676,12 +676,6 @@ export default function AuthPage() {
                 ) : (
                   <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
                 )}
-                <span
-                  className="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-lg bg-brand-500 text-white flex items-center justify-center shadow"
-                  aria-hidden="true"
-                >
-                  <Camera className="w-3 h-3" strokeWidth={1.5} />
-                </span>
               </button>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
