@@ -113,6 +113,7 @@ export default function Navbar() {
         { href: '/cups', label: 'Kuboklar', icon: Trophy },
         { href: '/quests', label: 'Zadaniyalar', icon: Award },
         { href: '/badges', label: 'Ikonkalar', icon: Medal },
+        { href: '/wardrobe', label: 'Garderob (3D)', icon: Sparkles },
         { href: '/tools', label: 'Vositalar', icon: Wrench },
         { href: '/guide', label: "Qo'llanma", icon: BookOpen },
       ],
