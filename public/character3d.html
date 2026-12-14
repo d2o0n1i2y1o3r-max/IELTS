@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Next-Gen 3D Human Viewer — Three.js + HDRI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #070a12;
+      color: #f8fafc;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 268px;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      z-index: 10;
+    }
+    .hud-title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .hud-sub { font-size: 10px; color: #94a3b8; margin-bottom: 12px; }
+    .label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin: 10px 0 6px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn {
+      padding: 7px 5px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.65);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.9); }
+    .btn.active {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .upload-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px dashed rgba(96, 165, 250, 0.6);
+      background: rgba(37, 99, 235, 0.15);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+    }
+    .upload-btn:hover { background: rgba(37, 99, 235, 0.28); }
+    .status {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(10, 14, 24, 0.78);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      pointer-events: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="hud" id="hud">
+    <div class="hud-title">UE5 / GTA-6 3D Viewer</div>
+    <div class="hud-sub">Rigged GLB + HDRI + ACESFilmic</div>
+
+    <div class="label">Skeletal Animation</div>
+    <div class="grid-3">
+      <button class="btn anim-btn active" data-anim="Idle">Idle</button>
+      <button class="btn anim-btn" data-anim="Walk">Walk</button>
+      <button class="btn anim-btn" data-anim="Run">Run</button>
+    </div>
+
+    <div class="label">Camera Angle</div>
+    <div class="grid-3">
+      <button class="btn cam-btn active" data-cam="full">Full Body</button>
+      <button class="btn cam-btn" data-cam="portrait">Portrait</button>
+      <button class="btn cam-btn" data-cam="low">Cinematic</button>
+    </div>
+
+    <div class="label">Lighting Mood</div>
+    <div class="grid-3">
+      <button class="btn light-btn active" data-light="golden">Golden</button>
+      <button class="btn light-btn" data-light="studio">Studio</button>
+      <button class="btn light-btn" data-light="neon">Night Neon</button>
+    </div>
+
+    <label class="upload-btn">
+      Upload / Drop Custom .GLB
+      <input type="file" id="glbInput" accept=".glb,.gltf" style="display:none" />
+    </label>
+  </div>
+
+  <div class="status" id="status">Loading rigged 3D character &amp; HDRI...</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+    const statusEl = document.getElementById('status');
+
+    // 1. Scene & Atmospheric Fog
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b101b);
+    scene.fog = new THREE.FogExp2(0x0b101b, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.45, 3.6);
+
+    // 2. Renderer with ACESFilmicToneMapping & Soft Shadows
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.0, 0);
+    controls.minDistance = 1.1;
+    controls.maxDistance = 7.5;
+
+    // 3. HDRI Environment Map
+    new RGBELoader().load(
+      'https://threejs.org/examples/textures/equirectangular/venice_sunset_1k.hdr',
+      (texture) => {
+        texture.mapping = THREE.EquirectangularReflectionMapping;
+        scene.environment = texture;
+      },
+      undefined,
+      () => { /* Fallback to 3-point lights if offline */ }
+    );
+
+    // 4. Cinematic 3-Point Lighting (Zero shadow acne)
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.7);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffedd5, 2.4);
+    keyLight.position.set(3.5, 5.5, 3.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
+    rimLight.position.set(-3.2, 3.5, -3.5);
+    scene.add(rimLight);
+
+    // 5. Realistic Asphalt/Concrete Street Ground
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 64),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.15 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(12, 24, 0x38bdf8, 0x1e293b);
+    grid.position.y = 0.003;
+    grid.material.opacity = 0.25;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // 6. GLTFLoader + DRACOLoader
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    let currentModel = null;
+    let mixer = null;
+    let actions = {};
+    let activeAction = null;
+    let headBone = null;
+
+    function loadCharacter(url) {
+      statusEl.textContent = 'Loading 3D rigged human...';
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (currentModel) scene.remove(currentModel);
+          currentModel = gltf.scene;
+          currentModel.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+              if (obj.material) {
+                obj.material.envMapIntensity = 1.15;
+              }
+            }
+            if (obj.isBone && /head/i.test(obj.name) && !headBone) {
+              headBone = obj;
+            }
+          });
+          scene.add(currentModel);
+
+          mixer = new THREE.AnimationMixer(currentModel);
+          actions = {};
+          gltf.animations.forEach((clip) => {
+            actions[clip.name] = mixer.clipAction(clip);
+          });
+
+          const firstClip = actions['Idle'] || Object.values(actions)[0];
+          if (firstClip) {
+            activeAction = firstClip;
+            activeAction.play();
+          }
+          statusEl.textContent = 'Drag to orbit · Scroll to zoom · Drop .GLB to customize';
+        },
+        undefined,
+        () => {
+          if (url !== 'https://threejs.org/examples/models/gltf/Soldier.glb') {
+            loadCharacter('https://threejs.org/examples/models/gltf/Soldier.glb');
+          } else {
+            statusEl.textContent = 'Could not load remote GLB. Drop a local .GLB file!';
+          }
+        }
+      );
+    }
+
+    loadCharacter('https://threejs.org/examples/models/gltf/Soldier.glb');
+
+    // Animation Crossfade
+    document.querySelectorAll('.anim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = actions[btn.dataset.anim] || Object.values(actions)[0];
+        if (target && target !== activeAction) {
+          if (activeAction) activeAction.fadeOut(0.3);
+          target.reset().fadeIn(0.3).play();
+          activeAction = target;
+        }
+      });
+    });
+
+    // Camera Presets
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const preset = btn.dataset.cam;
+        if (preset === 'full') {
+          camera.position.set(0, 1.45, 3.6);
+          controls.target.set(0, 1.0, 0);
+        } else if (preset === 'portrait') {
+          camera.position.set(0, 1.62, 1.35);
+          controls.target.set(0, 1.55, 0);
+        } else {
+          camera.position.set(1.8, 0.65, 2.7);
+          controls.target.set(0, 1.05, 0);
+        }
+      });
+    });
+
+    // Lighting Moods
+    document.querySelectorAll('.light-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.light-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mood = btn.dataset.light;
+        if (mood === 'golden') {
+          keyLight.color.set(0xffedd5);
+          rimLight.color.set(0x38bdf8);
+        } else if (mood === 'studio') {
+          keyLight.color.set(0xffffff);
+          rimLight.color.set(0xe2e8f0);
+        } else {
+          keyLight.color.set(0xc084fc);
+          rimLight.color.set(0x22d3ee);
+        }
+      });
+    });
+
+    // Custom .GLB Upload & Drag-and-Drop
+    document.getElementById('glbInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) loadCharacter(URL.createObjectURL(file));
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadCharacter(URL.createObjectURL(file));
+    });
+
+    // Cursor head tracking
+    let mouseX = 0;
+    window.addEventListener('pointermove', (e) => {
+      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (mixer) mixer.update(dt);
+      if (headBone) {
+        headBone.rotation.y = THREE.MathUtils.lerp(headBone.rotation.y, mouseX * 0.25, 0.05);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

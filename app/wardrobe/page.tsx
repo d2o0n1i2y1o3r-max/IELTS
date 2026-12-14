@@ -189,53 +189,13 @@ export default function WardrobePage() {
             </span>
           </div>
 
-          {/* 3D Interactive 360° XZ Stage (Drag or Sliders) */}
-          <div
-            className="relative flex-1 w-full flex flex-col items-center justify-center py-6 select-none cursor-grab active:cursor-grabbing touch-none"
-            style={{ perspective: '1000px' }}
-            onPointerDown={(e) => {
-              dragRef.current = { active: true, x: e.clientX, y: e.clientY };
-            }}
-            onPointerMove={(e) => {
-              if (!dragRef.current.active) return;
-              const dx = e.clientX - dragRef.current.x;
-              const dy = e.clientY - dragRef.current.y;
-              dragRef.current = { active: true, x: e.clientX, y: e.clientY };
-              setRotY((y) => (y + dx * 0.8 + 360) % 360);
-              setRotX((x) => Math.max(-45, Math.min(45, x - dy * 0.5)));
-            }}
-            onPointerUp={() => {
-              dragRef.current.active = false;
-            }}
-            onPointerLeave={() => {
-              dragRef.current.active = false;
-            }}
-          >
-            {/* Scanner corner brackets matching screenshot */}
-            <div className="absolute inset-4 pointer-events-none">
-              <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-white/60 rounded-tl-lg" />
-              <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-white/60 rounded-tr-lg" />
-              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-white/60 rounded-bl-lg" />
-              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-white/60 rounded-br-lg" />
-            </div>
-
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.22),transparent_65%)] pointer-events-none" />
-            <div
-              className="transition-transform duration-75 ease-out relative"
-              style={{
-                transform: `rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ}deg)`,
-                transformStyle: 'preserve-3d',
-              }}
-            >
-              <UzbekAvatar
-                loadout={wardrobe.loadout}
-                variant="full"
-                size={230}
-                className="drop-shadow-[0_24px_28px_rgba(0,0,0,0.85)]"
-              />
-            </div>
-            {/* 3D Podium */}
-            <div className="w-48 h-6 rounded-[100%] bg-gradient-to-r from-indigo-500/30 via-sky-400/40 to-indigo-500/30 border border-indigo-400/40 blur-[1px] -mt-3 shadow-[0_0_25px_rgba(99,102,241,0.4)]" />
+          {/* 3D Next-Gen Rigged GLB Viewer */}
+          <div className="relative flex-1 w-full min-h-[380px] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
+            <iframe
+              src="/character3d.html"
+              title="3D Human Character Viewer"
+              className="w-full h-[400px] border-0"
+            />
           </div>
 
           {/* 360° X/Y/Z Rotation Controls + Auto-spin */}
