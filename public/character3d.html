@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Next-Gen 3D Human Viewer — Three.js + HDRI</title>
+  <title>Satoru Gojo — MAPPA 3D Showcase</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       overflow: hidden;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: #070a12;
+      background: #03050a;
       color: #f8fafc;
     }
     canvas { display: block; width: 100vw; height: 100vh; }
@@ -21,8 +21,8 @@
       width: 38px;
       height: 38px;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(10, 14, 24, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(8, 12, 24, 0.8);
       backdrop-filter: blur(12px);
       color: #f8fafc;
       font-size: 18px;
@@ -31,35 +31,39 @@
       justify-content: center;
       cursor: pointer;
       z-index: 20;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
     .gear-btn:hover { background: rgba(30, 41, 59, 0.92); }
+
     .hud {
       position: fixed;
       top: 60px;
       left: 14px;
-      width: 268px;
-      background: rgba(10, 14, 24, 0.82);
+      width: 276px;
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
+      background: rgba(8, 12, 24, 0.84);
       backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-      z-index: 10;
+      padding: 15px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+      z-index: 15;
       display: none;
     }
     .hud.open { display: block; }
-    .hud-title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
-    .hud-sub { font-size: 10px; color: #94a3b8; margin-bottom: 12px; }
+    .hud-title { font-size: 14px; font-weight: 900; color: #38bdf8; letter-spacing: -0.02em; }
+    .hud-sub { font-size: 10px; color: #94a3b8; margin-bottom: 10px; }
     .label {
       font-size: 9px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #94a3b8;
       margin: 10px 0 6px;
     }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
     .btn {
       padding: 7px 5px;
       border-radius: 9px;
@@ -73,37 +77,41 @@
     }
     .btn:hover { background: rgba(51, 65, 85, 0.9); }
     .btn.active {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      border-color: #60a5fa;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border-color: #38bdf8;
       color: #ffffff;
     }
+    .btn.purple.active {
+      background: linear-gradient(135deg, #9333ea, #ec4899);
+      border-color: #f472b6;
+    }
     .upload-btn {
-      margin-top: 12px;
+      margin-top: 10px;
       width: 100%;
-      padding: 9px;
+      padding: 8px;
       border-radius: 10px;
-      border: 1px dashed rgba(96, 165, 250, 0.6);
-      background: rgba(37, 99, 235, 0.15);
-      color: #93c5fd;
-      font-size: 11px;
+      border: 1px dashed rgba(56, 189, 248, 0.55);
+      background: rgba(2, 132, 199, 0.15);
+      color: #7dd3fc;
+      font-size: 10px;
       font-weight: 700;
       cursor: pointer;
       text-align: center;
       display: block;
     }
-    .upload-btn:hover { background: rgba(37, 99, 235, 0.28); }
     .status {
       position: fixed;
-      bottom: 14px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 11px;
+      font-size: 10px;
       color: #cbd5e1;
-      background: rgba(10, 14, 24, 0.78);
-      padding: 6px 14px;
+      background: rgba(8, 12, 24, 0.8);
+      padding: 5px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.22);
       pointer-events: none;
+      white-space: nowrap;
     }
   </style>
   <script type="importmap">
@@ -116,63 +124,63 @@
   </script>
 </head>
 <body>
-  <button class="gear-btn" id="gearBtn" title="Sozlamalar">⚙️</button>
-  <div class="hud" id="hud">
-    <div class="hud-title">UE5 / GTA-6 3D Viewer</div>
-    <div class="hud-sub">Rigged GLB + HDRI + ACESFilmic</div>
+  <button class="gear-btn" id="gearBtn" title="Gojo VFX &amp; Camera">⚙️</button>
 
-    <div class="label">Skeletal Animation</div>
-    <div class="grid-3">
-      <button class="btn anim-btn active" data-anim="Idle">Idle</button>
-      <button class="btn anim-btn" data-anim="Walk">Walk</button>
-      <button class="btn anim-btn" data-anim="Run">Run</button>
+  <div class="hud" id="hud">
+    <div class="hud-title">Satoru Gojo · Six Eyes</div>
+    <div class="hud-sub">MAPPA Anime 3D + UnrealBloom</div>
+
+    <div class="label">Cursed Energy &amp; VFX</div>
+    <div class="grid-2">
+      <button class="btn active" id="btnBlindfold">Blindfold</button>
+      <button class="btn" id="btnInfinity">Infinity Aura</button>
+      <button class="btn purple" id="btnPurple">Hollow Purple</button>
+      <button class="btn" id="btnVoid">Unlimited Void</button>
     </div>
 
     <div class="label">Camera Angle</div>
     <div class="grid-3">
       <button class="btn cam-btn active" data-cam="full">Full Body</button>
-      <button class="btn cam-btn" data-cam="portrait">Portrait</button>
-      <button class="btn cam-btn" data-cam="low">Cinematic</button>
+      <button class="btn cam-btn" data-cam="eyes">Six Eyes</button>
+      <button class="btn cam-btn" data-cam="low">Low Angle</button>
     </div>
 
-    <div class="label">Lighting Mood</div>
+    <div class="label">Animation</div>
     <div class="grid-3">
-      <button class="btn light-btn active" data-light="golden">Golden</button>
-      <button class="btn light-btn" data-light="studio">Studio</button>
-      <button class="btn light-btn" data-light="neon">Night Neon</button>
+      <button class="btn anim-btn active" data-anim="idle">Idle</button>
+      <button class="btn anim-btn" data-anim="walk">Walk</button>
+      <button class="btn anim-btn" data-anim="run">Run</button>
     </div>
 
     <label class="upload-btn">
-      Upload / Drop Custom .GLB
+      Drop / Upload gojo.glb
       <input type="file" id="glbInput" accept=".glb,.gltf" style="display:none" />
     </label>
   </div>
 
-  <div class="status" id="status">Loading rigged 3D character &amp; HDRI...</div>
+  <div class="status" id="status">Satoru Gojo 3D · Drag to orbit · Scroll to zoom</div>
 
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
-    document.getElementById('gearBtn').addEventListener('click', () => {
-      hudEl.classList.toggle('open');
-    });
+    document.getElementById('gearBtn').addEventListener('click', () => hudEl.classList.toggle('open'));
 
-    // 1. Scene & Atmospheric Fog
+    // Scene & Camera
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b101b);
-    scene.fog = new THREE.FogExp2(0x0b101b, 0.045);
+    scene.background = new THREE.Color(0x050814);
+    scene.fog = new THREE.FogExp2(0x050814, 0.04);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    // Start at a 3/4 side angle so the 3D depth & side profile are immediately visible
-    camera.position.set(2.4, 1.45, 2.7);
+    camera.position.set(1.6, 1.4, 3.0);
 
-    // 2. Renderer with ACESFilmicToneMapping & Soft Shadows
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -182,56 +190,95 @@
     renderer.toneMappingExposure = 1.1;
     document.body.appendChild(renderer.domElement);
 
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.55,
+      0.45,
+      0.78
+    );
+    composer.addPass(bloomPass);
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(0, 1.0, 0);
-    controls.minDistance = 1.1;
-    controls.maxDistance = 7.5;
+    controls.target.set(0, 1.05, 0);
 
-    // 3. HDRI Environment Map
-    new RGBELoader().load(
-      'https://threejs.org/examples/textures/equirectangular/venice_sunset_1k.hdr',
-      (texture) => {
-        texture.mapping = THREE.EquirectangularReflectionMapping;
-        scene.environment = texture;
-      },
-      undefined,
-      () => { /* Fallback to 3-point lights if offline */ }
-    );
-
-    // 4. Cinematic 3-Point Lighting (Zero shadow acne)
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.7);
+    // 3-Point Dramatic Anime Lighting
+    const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x090d16, 0.75);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffedd5, 2.4);
-    keyLight.position.set(3.5, 5.5, 3.8);
+    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.2);
+    keyLight.position.set(3, 5.5, 3.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
-    rimLight.position.set(-3.2, 3.5, -3.5);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.2);
+    rimLight.position.set(-3, 3.5, -3.5);
     scene.add(rimLight);
 
-    // 5. Realistic Asphalt/Concrete Street Ground
+    // Ground
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(14, 64),
-      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.35, metalness: 0.25 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(12, 24, 0x38bdf8, 0x1e293b);
-    grid.position.y = 0.003;
-    grid.material.opacity = 0.25;
-    grid.material.transparent = true;
-    scene.add(grid);
+    // VFX 1: Infinity Aura Particles
+    const auraCount = 180;
+    const auraPositions = new Float32Array(auraCount * 3);
+    for (let i = 0; i < auraCount; i++) {
+      auraPositions[i * 3] = (Math.random() - 0.5) * 2.2;
+      auraPositions[i * 3 + 1] = Math.random() * 2.4;
+      auraPositions[i * 3 + 2] = (Math.random() - 0.5) * 2.2;
+    }
+    const auraGeo = new THREE.BufferGeometry();
+    auraGeo.setAttribute('position', new THREE.BufferAttribute(auraPositions, 3));
+    const auraMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.035, transparent: true, opacity: 0.85 });
+    const auraPoints = new THREE.Points(auraGeo, auraMat);
+    auraPoints.visible = false;
+    scene.add(auraPoints);
 
-    // 6. GLTFLoader + DRACOLoader
+    // VFX 2: Hollow Purple (Murasaki) Energy Sphere
+    const purpleGroup = new THREE.Group();
+    purpleGroup.position.set(0.48, 1.45, 0.45);
+    const purpleCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xd946ef })
+    );
+    const purpleShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0x9333ea, wireframe: true, transparent: true, opacity: 0.65 })
+    );
+    const purpleLight = new THREE.PointLight(0xc026d3, 6, 4.5);
+    purpleGroup.add(purpleCore, purpleShell, purpleLight);
+    purpleGroup.visible = false;
+    scene.add(purpleGroup);
+
+    // VFX 3: Unlimited Void Cosmic Starlight
+    const voidCount = 400;
+    const voidPos = new Float32Array(voidCount * 3);
+    for (let i = 0; i < voidCount; i++) {
+      voidPos[i * 3] = (Math.random() - 0.5) * 16;
+      voidPos[i * 3 + 1] = Math.random() * 8;
+      voidPos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+    }
+    const voidGeo = new THREE.BufferGeometry();
+    voidGeo.setAttribute('position', new THREE.BufferAttribute(voidPos, 3));
+    const voidStars = new THREE.Points(
+      voidGeo,
+      new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.05 })
+    );
+    voidStars.visible = false;
+    scene.add(voidStars);
+
+    // GLTFLoader + DRACOLoader
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     const gltfLoader = new GLTFLoader();
@@ -242,301 +289,191 @@
     let actions = {};
     let activeAction = null;
     let headBone = null;
+    let blindfoldMesh = null;
+    let sixEyesMeshes = [];
+    let blindfoldOn = true;
 
-    function loadCharacter(url) {
-      statusEl.textContent = 'Loading 3D rigged human...';
+    function attachGojoDetails() {
+      if (!currentModel) return;
+      const g = new THREE.Group();
+      currentModel.add(g);
+
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.125, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+      );
+      hair.position.set(0, 0.06, -0.004);
+      g.add(hair);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.112, 24, 24),
+        new THREE.MeshPhysicalMaterial({ color: 0xf4cbb2, roughness: 0.55, sheen: 0.4 })
+      );
+      head.position.set(0, 0.03, 0.005);
+      g.add(head);
+
+      blindfoldMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.115, 0.115, 0.055, 24),
+        new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.45 })
+      );
+      blindfoldMesh.position.set(0, 0.035, 0.008);
+      blindfoldMesh.visible = blindfoldOn;
+      g.add(blindfoldMesh);
+
+      sixEyesMeshes = [];
+      [-0.038, 0.038].forEach((ex) => {
+        const eye = new THREE.Mesh(
+          new THREE.SphereGeometry(0.015, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0x00d9ff })
+        );
+        eye.position.set(ex, 0.035, 0.108);
+        eye.visible = !blindfoldOn;
+        g.add(eye);
+        sixEyesMeshes.push(eye);
+      });
+
+      currentModel.userData.gojoHeadGroup = g;
+    }
+
+    function loadGojo(url) {
       gltfLoader.load(
         url,
         (gltf) => {
           if (currentModel) scene.remove(currentModel);
           currentModel = gltf.scene;
+          const box = new THREE.Box3().setFromObject(currentModel);
+          const height = box.max.y - box.min.y || 1.8;
+          const scale = 1.9 / height;
+          currentModel.scale.setScalar(scale);
+
           currentModel.traverse((obj) => {
             if (obj.isMesh) {
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
-                obj.material.envMapIntensity = 1.15;
+                obj.material = obj.material.clone();
+                obj.material.color.set(0x0f172a);
               }
             }
             if (obj.isBone && /head/i.test(obj.name) && !headBone) {
               headBone = obj;
             }
           });
+
           scene.add(currentModel);
+          attachGojoDetails();
 
           mixer = new THREE.AnimationMixer(currentModel);
           actions = {};
           gltf.animations.forEach((clip) => {
             actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
           });
-
-          const firstClip = actions['idle'] || Object.values(actions)[0];
-          if (firstClip) {
-            activeAction = firstClip;
+          const first = actions['idle'] || Object.values(actions)[0];
+          if (first) {
+            activeAction = first;
             activeAction.play();
           }
-          statusEl.textContent = 'Drag to orbit · Scroll to zoom · Drop .GLB to customize';
+          statusEl.textContent = 'Satoru Gojo · Drag to orbit · Open ⚙️ for VFX';
         },
         undefined,
         () => {
           if (url !== 'https://threejs.org/examples/models/gltf/Xbot.glb') {
-            loadCharacter('https://threejs.org/examples/models/gltf/Xbot.glb');
-          } else {
-            statusEl.textContent = 'Could not load remote GLB. Drop a local .GLB file!';
+            loadGojo('https://threejs.org/examples/models/gltf/Xbot.glb');
           }
         }
       );
     }
 
-    loadCharacter('https://threejs.org/examples/models/gltf/Xbot.glb');
+    loadGojo('./models/gojo.glb');
 
-    // Animation Crossfade
-    document.querySelectorAll('.anim-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const key = (btn.dataset.anim || '').toLowerCase();
-        const target = actions[key] || Object.values(actions)[0];
-        if (target && target !== activeAction) {
-          if (activeAction) activeAction.fadeOut(0.3);
-          target.reset().fadeIn(0.3).play();
-          activeAction = target;
-        }
-      });
+    // UI Listeners
+    document.getElementById('btnBlindfold').addEventListener('click', (e) => {
+      blindfoldOn = !blindfoldOn;
+      e.target.classList.toggle('active', blindfoldOn);
+      if (blindfoldMesh) blindfoldMesh.visible = blindfoldOn;
+      sixEyesMeshes.forEach((m) => { m.visible = !blindfoldOn; });
+    });
+    document.getElementById('btnInfinity').addEventListener('click', (e) => {
+      auraPoints.visible = !auraPoints.visible;
+      e.target.classList.toggle('active', auraPoints.visible);
+    });
+    document.getElementById('btnPurple').addEventListener('click', (e) => {
+      purpleGroup.visible = !purpleGroup.visible;
+      e.target.classList.toggle('active', purpleGroup.visible);
+    });
+    document.getElementById('btnVoid').addEventListener('click', (e) => {
+      voidStars.visible = !voidStars.visible;
+      e.target.classList.toggle('active', voidStars.visible);
+      scene.background = new THREE.Color(voidStars.visible ? 0x000000 : 0x050814);
     });
 
-    // Camera Presets
     document.querySelectorAll('.cam-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const preset = btn.dataset.cam;
-        if (preset === 'full') {
-          camera.position.set(0, 1.45, 3.6);
-          controls.target.set(0, 1.0, 0);
-        } else if (preset === 'portrait') {
-          camera.position.set(0, 1.62, 1.35);
-          controls.target.set(0, 1.55, 0);
-        } else {
-          camera.position.set(1.8, 0.65, 2.7);
-          controls.target.set(0, 1.05, 0);
-        }
+        const c = btn.dataset.cam;
+        if (c === 'full') { camera.position.set(1.6, 1.4, 3.0); controls.target.set(0, 1.05, 0); }
+        else if (c === 'eyes') { camera.position.set(0, 1.65, 1.0); controls.target.set(0, 1.62, 0); }
+        else { camera.position.set(1.4, 0.55, 2.3); controls.target.set(0, 1.15, 0); }
       });
     });
 
-    // Lighting Moods
-    document.querySelectorAll('.light-btn').forEach((btn) => {
+    document.querySelectorAll('.anim-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.light-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const mood = btn.dataset.light;
-        if (mood === 'golden') {
-          keyLight.color.set(0xffedd5);
-          rimLight.color.set(0x38bdf8);
-        } else if (mood === 'studio') {
-          keyLight.color.set(0xffffff);
-          rimLight.color.set(0xe2e8f0);
-        } else {
-          keyLight.color.set(0xc084fc);
-          rimLight.color.set(0x22d3ee);
+        const t = actions[btn.dataset.anim] || Object.values(actions)[0];
+        if (t && t !== activeAction) {
+          if (activeAction) activeAction.fadeOut(0.3);
+          t.reset().fadeIn(0.3).play();
+          activeAction = t;
         }
       });
     });
 
-    // Custom .GLB Upload & Drag-and-Drop
     document.getElementById('glbInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) loadCharacter(URL.createObjectURL(file));
+      const f = e.target.files?.[0];
+      if (f) loadGojo(URL.createObjectURL(f));
     });
     window.addEventListener('dragover', (e) => e.preventDefault());
     window.addEventListener('drop', (e) => {
       e.preventDefault();
-      const file = e.dataTransfer?.files?.[0];
-      if (file) loadCharacter(URL.createObjectURL(file));
-    });
-
-    // Listen for outfit changes from /wardrobe parent page
-    let jjkGroup = null;
-    function applyJjk3DAccessories(theme, headColor) {
-      if (jjkGroup && jjkGroup.parent) jjkGroup.parent.remove(jjkGroup);
-      if (!currentModel) return;
-      const slug = (theme || '').replace(/^jjk-/, '');
-      if (!slug) return;
-
-      jjkGroup = new THREE.Group();
-      currentModel.add(jjkGroup);
-      if (!headBone) jjkGroup.position.set(0, 1.62, 0);
-
-      const hairColorMap = {
-        gojo: 0xf8fafc,
-        sukuna: 0xfda4af,
-        itadori: 0xfb7185,
-        megumi: 0x0f172a,
-        nobara: 0xc2410c,
-        yuta: 0x0f172a,
-        toji: 0x090d16,
-        nanami: 0xfacc15,
-        geto: 0x090d16,
-        maki: 0x14532d,
-        todo: 0x0f172a,
-        choso: 0x1e1b4b,
-        hakari: 0xd97706,
-        inumaki: 0xe2e8f0,
-      };
-      const skinMat3D = new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.5 });
-      const hairMat = new THREE.MeshStandardMaterial({
-        color: hairColorMap[slug] || headColor || 0x1c1917,
-        roughness: 0.6,
-      });
-
-      // 3D Anime Head Shell + Eyes + Eyebrows + Mouth
-      const animeHead = new THREE.Mesh(new THREE.SphereGeometry(0.112, 24, 24), skinMat3D);
-      animeHead.position.set(0, 0.03, 0.005);
-      animeHead.scale.set(0.95, 1.08, 0.98);
-      jjkGroup.add(animeHead);
-
-      const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-      const eyePupil = new THREE.MeshStandardMaterial({
-        color: slug === 'gojo' ? 0x38bdf8 : slug === 'sukuna' ? 0xe11d48 : 0x0f172a,
-        roughness: 0.1,
-      });
-      [-0.038, 0.038].forEach((ex) => {
-        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 12), eyeWhite);
-        sclera.position.set(ex, 0.035, 0.098);
-        jjkGroup.add(sclera);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 10), eyePupil);
-        pupil.position.set(ex, 0.035, 0.11);
-        jjkGroup.add(pupil);
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.007, 0.01), hairMat);
-        brow.position.set(ex, 0.062, 0.102);
-        jjkGroup.add(brow);
-      });
-
-      const mouthMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.036, 0.007, 0.01),
-        new THREE.MeshStandardMaterial({ color: 0x9f1239 })
-      );
-      mouthMesh.position.set(0, -0.015, 0.105);
-      jjkGroup.add(mouthMesh);
-
-      // 3D Stylized Anime Hair Cap
-      const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.122, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
-        hairMat
-      );
-      hair.position.set(0, 0.055, -0.004);
-      hair.rotation.x = -0.15;
-      jjkGroup.add(hair);
-
-      if (slug === 'sukuna') {
-        // Sukuna forehead & cheek cursed markings
-        const markMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
-        const fMark = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.01, 0.012), markMat);
-        fMark.position.set(0, 0.08, 0.096);
-        jjkGroup.add(fMark);
-        [-0.058, 0.058].forEach((mx) => {
-          const cMark = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.008, 0.012), markMat);
-          cMark.position.set(mx, 0.012, 0.095);
-          jjkGroup.add(cMark);
-        });
-      }
-
-      if (slug === 'gojo') {
-        const blindfold = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.108, 0.108, 0.055, 24),
-          new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 })
-        );
-        blindfold.position.set(0, 0.035, 0.01);
-        jjkGroup.add(blindfold);
-      } else if (slug === 'nanami' || slug === 'maki') {
-        const glassMat = new THREE.MeshStandardMaterial({
-          color: slug === 'nanami' ? 0x10b981 : 0xdc2626,
-          roughness: 0.2,
-          metalness: 0.6,
-        });
-        [-0.038, 0.038].forEach((gx) => {
-          const lens = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.028, 0.02), glassMat);
-          lens.position.set(gx, 0.03, 0.095);
-          jjkGroup.add(lens);
-        });
-      } else if (slug === 'inumaki') {
-        const mask = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.106, 0.106, 0.08, 20),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
-        );
-        mask.position.set(0, -0.02, 0.01);
-        jjkGroup.add(mask);
-      } else if (slug === 'choso') {
-        [-0.095, 0.095].forEach((px) => {
-          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), hairMat);
-          bun.position.set(px, 0.14, 0);
-          jjkGroup.add(bun);
-        });
-        const bloodLine = new THREE.Mesh(
-          new THREE.BoxGeometry(0.11, 0.016, 0.02),
-          new THREE.MeshStandardMaterial({ color: 0x991b1b })
-        );
-        bloodLine.position.set(0, 0.025, 0.1);
-        jjkGroup.add(bloodLine);
-      }
-    }
-
-    // Listen for outfit & rotation changes from /wardrobe parent page
-    window.addEventListener('message', (event) => {
-      const data = event.data;
-      if (!data || !currentModel) return;
-      if (data.type === 'SET_ROTATION') {
-        currentModel.rotation.set(
-          THREE.MathUtils.degToRad(Number(data.x || 0)),
-          THREE.MathUtils.degToRad(Number(data.y || 0)),
-          THREE.MathUtils.degToRad(Number(data.z || 0))
-        );
-        return;
-      }
-      if (data.type !== 'APPLY_OUTFIT') return;
-      const o = data.outfit || {};
-      currentModel.traverse((obj) => {
-        if (obj.isMesh && obj.material) {
-          obj.material = obj.material.clone();
-          const matName = (obj.material.name || '').toLowerCase();
-          if (matName.includes('joint') || matName.includes('accent')) {
-            obj.material.color.set(o.secondaryColor || '#38bdf8');
-          } else {
-            obj.material.color.set(o.primaryColor || '#1e293b');
-          }
-          obj.material.needsUpdate = true;
-        }
-      });
-      applyJjk3DAccessories(o.animeTheme, o.headColor);
-      if (o.name) {
-        statusEl.textContent = `Kiyilgan: ${o.name} · Drag to orbit`;
-      }
-    });
-
-    // Cursor head tracking
-    let mouseX = 0;
-    window.addEventListener('pointermove', (e) => {
-      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      const f = e.dataTransfer?.files?.[0];
+      if (f) loadGojo(URL.createObjectURL(f));
     });
 
     const clock = new THREE.Clock();
-    const _headPos = new THREE.Vector3();
-    const _headQuat = new THREE.Quaternion();
+    const _hp = new THREE.Vector3();
+    const _hq = new THREE.Quaternion();
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = clock.getDelta();
       if (mixer) mixer.update(dt);
-      if (headBone) {
-        headBone.rotation.y = THREE.MathUtils.lerp(headBone.rotation.y, mouseX * 0.25, 0.05);
-        if (jjkGroup) {
-          headBone.getWorldPosition(_headPos);
-          headBone.getWorldQuaternion(_headQuat);
-          jjkGroup.position.copy(_headPos);
-          jjkGroup.quaternion.copy(_headQuat);
-        }
+
+      if (headBone && currentModel?.userData.gojoHeadGroup) {
+        headBone.getWorldPosition(_hp);
+        headBone.getWorldQuaternion(_hq);
+        currentModel.userData.gojoHeadGroup.position.copy(_hp);
+        currentModel.userData.gojoHeadGroup.quaternion.copy(_hq);
       }
+
+      if (auraPoints.visible) {
+        const pos = auraGeo.attributes.position.array;
+        for (let i = 1; i < pos.length; i += 3) {
+          pos[i] += dt * 0.45;
+          if (pos[i] > 2.4) pos[i] = 0;
+        }
+        auraGeo.attributes.position.needsUpdate = true;
+      }
+
+      if (purpleGroup.visible) {
+        purpleShell.rotation.y += dt * 3.5;
+        purpleShell.rotation.x += dt * 2.0;
+      }
+
       controls.update();
-      renderer.render(scene, camera);
+      composer.render();
     }
     animate();
 
@@ -544,6 +481,7 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
     });
   </script>
 </body>
