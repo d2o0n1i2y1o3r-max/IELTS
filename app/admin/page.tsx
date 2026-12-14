@@ -277,7 +277,7 @@ export default function AdminPage() {
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black">IELTSPrep Boshqaruv Paneli</h1>
+            <h1 className="text-xl sm:text-2xl font-black">IELTSO Admin Panel</h1>
             <p className="text-xs text-slate-400">Admin: d2o0n1i2y1o3r@gmail.com</p>
           </div>
         </div>

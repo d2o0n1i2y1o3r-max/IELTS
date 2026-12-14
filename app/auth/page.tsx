@@ -1175,7 +1175,7 @@ export default function AuthPage() {
               className="flex items-center gap-2.5"
             >
               <Logo size={32} />
-              <span className="text-lg font-black text-slate-900 dark:text-white">IELTSPrep</span>
+              <span className="text-lg font-black text-slate-900 dark:text-white">IELTSO</span>
             </button>
             <nav className="flex items-center gap-5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">
               <button type="button" onClick={() => router.push('/games')} className="hover:text-orange-500">

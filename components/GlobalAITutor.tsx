@@ -72,7 +72,7 @@ export default function GlobalAITutor() {
             skill: pathname || 'general',
             taskTitle: `Sahifa: ${pathname}`,
             message: msg.trim(),
-            currentApp: `IELTSPrep (${pathname})`,
+            currentApp: `IELTSO (${pathname})`,
           }),
         });
         const data = await res.json();
@@ -196,24 +196,24 @@ export default function GlobalAITutor() {
           type="button"
           onClick={() => setOpen(true)}
           className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-indigo-600 px-4 py-3 text-xs font-extrabold text-white shadow-xl shadow-brand-500/30 hover:scale-105 active:scale-95 transition"
-          title="AI Ustozni ochish"
+          title="Open IELTSO AI Examiner"
         >
           <GraduationCap className="w-5 h-5" />
-          <span>AI Ustoz</span>
+          <span>IELTSO AI</span>
         </button>
       ) : (
         <div className="fixed bottom-4 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-4 space-y-3 max-h-[85vh] overflow-y-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-brand-600" />
-              <span className="text-sm font-extrabold text-slate-900 dark:text-white">AI Ustoz Nazorati</span>
+              <span className="text-sm font-extrabold text-slate-900 dark:text-white">IELTSO AI Examiner</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Link
                 href="/ai-tutor"
                 onClick={() => setOpen(false)}
                 className="p-1.5 rounded-lg text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/40"
-                title="To'liq AI Ustoz sahifasi"
+                title="Open full AI Examiner page"
               >
                 <ExternalLink className="w-4 h-4" />
               </Link>

@@ -494,7 +494,7 @@ export default function AITutorPage() {
           <span className="text-xs font-bold tracking-wider uppercase text-white/85">
             {isScreenActive
               ? `Barcha ilovalar kuzatuvda ${lastDetectedApp ? `• ${lastDetectedApp}` : ''}`
-              : 'AI Ustoz • Katta Ekran (Xotirasiz • Yozishsiz)'}
+              : 'IELTSO AI Examiner (Live)'}
           </span>
         </div>
 
