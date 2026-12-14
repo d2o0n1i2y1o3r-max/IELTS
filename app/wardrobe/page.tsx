@@ -30,6 +30,33 @@ export default function WardrobePage() {
   const [rarityFilter, setRarityFilter] = useState<'all' | OutfitRarity>('all');
   const [userXp, setUserXp] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+
+  const syncOutfitTo3D = (loadout: WardrobeState['loadout']) => {
+    const full = loadout.fullSkin ? OUTFIT_CATALOG.find((o) => o.id === loadout.fullSkin) : null;
+    const top = OUTFIT_CATALOG.find((o) => o.id === (full?.includes?.top || loadout.top));
+    const head = OUTFIT_CATALOG.find((o) => o.id === (full?.includes?.head || loadout.head));
+    const bottom = OUTFIT_CATALOG.find((o) => o.id === (full?.includes?.bottom || loadout.bottom));
+    iframeRef.current?.contentWindow?.postMessage(
+      {
+        type: 'APPLY_OUTFIT',
+        outfit: {
+          primaryColor: top?.primaryColor || full?.primaryColor || '#1e293b',
+          secondaryColor: top?.secondaryColor || full?.secondaryColor || '#38bdf8',
+          accentColor: top?.accentColor || full?.accentColor || '#f59e0b',
+          bottomColor: bottom?.primaryColor || '#0f172a',
+          headColor: head?.primaryColor || '#1c1917',
+          animeTheme: full?.animeTheme || top?.animeTheme || '',
+          name: full?.name || top?.name || 'Oddiy',
+        },
+      },
+      '*'
+    );
+  };
+
+  useEffect(() => {
+    syncOutfitTo3D(wardrobe.loadout);
+  }, [wardrobe.loadout]);
   const [rotX, setRotX] = useState(6);
   const [rotY, setRotY] = useState(0);
   const [rotZ, setRotZ] = useState(0);
@@ -192,7 +219,9 @@ export default function WardrobePage() {
           {/* 3D Next-Gen Rigged GLB Viewer */}
           <div className="relative flex-1 w-full min-h-[380px] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
             <iframe
+              ref={iframeRef}
               src="/character3d.html"
+              onLoad={() => syncOutfitTo3D(wardrobe.loadout)}
               title="3D Human Character Viewer"
               className="w-full h-[400px] border-0"
             />

@@ -355,6 +355,27 @@
       if (file) loadCharacter(URL.createObjectURL(file));
     });
 
+    // Listen for outfit changes from /wardrobe parent page
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || data.type !== 'APPLY_OUTFIT' || !currentModel) return;
+      const o = data.outfit || {};
+      currentModel.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          const matName = (obj.material.name || '').toLowerCase();
+          if (matName.includes('joint') || matName.includes('accent')) {
+            obj.material.color.set(o.secondaryColor || '#38bdf8');
+          } else {
+            obj.material.color.set(o.primaryColor || '#1e293b');
+          }
+          obj.material.needsUpdate = true;
+        }
+      });
+      if (o.name) {
+        statusEl.textContent = `Kiyilgan: ${o.name} · Drag to orbit`;
+      }
+    });
+
     // Cursor head tracking
     let mouseX = 0;
     window.addEventListener('pointermove', (e) => {
