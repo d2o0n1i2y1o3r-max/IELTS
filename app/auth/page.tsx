@@ -633,9 +633,9 @@ export default function AuthPage() {
             <div className="flex items-center gap-4">
               <button
                 type="button"
-                onClick={() => setWardrobeOpen(true)}
+                onClick={() => router.push('/wardrobe')}
                 className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand-500/40 hover:border-brand-500 shadow-md transition shrink-0 group cursor-pointer"
-                title="Kiyimlarni o'zgartirish va do'konni ochish"
+                title="3D Garderob sahifasiga o'tish"
               >
                 <UzbekAvatar loadout={avatarLoadout} variant="portrait" size={64} />
                 <span
