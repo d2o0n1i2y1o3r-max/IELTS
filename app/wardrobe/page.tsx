@@ -227,21 +227,12 @@ export default function WardrobePage() {
                 transformStyle: 'preserve-3d',
               }}
             >
-              {/* 3D Depth Shadow Layer */}
-              <div
-                className="absolute inset-0 opacity-35 blur-[2px] pointer-events-none"
-                style={{ transform: 'translateZ(-14px) scale(0.98)' }}
-              >
-                <UzbekAvatar loadout={wardrobe.loadout} variant="full" size={230} />
-              </div>
-              <div style={{ transform: 'translateZ(12px)' }}>
-                <UzbekAvatar
-                  loadout={wardrobe.loadout}
-                  variant="full"
-                  size={230}
-                  className="drop-shadow-[0_24px_28px_rgba(0,0,0,0.75)]"
-                />
-              </div>
+              <UzbekAvatar
+                loadout={wardrobe.loadout}
+                variant="full"
+                size={230}
+                className="drop-shadow-[0_24px_28px_rgba(0,0,0,0.85)]"
+              />
             </div>
             {/* 3D Podium */}
             <div className="w-48 h-6 rounded-[100%] bg-gradient-to-r from-indigo-500/30 via-sky-400/40 to-indigo-500/30 border border-indigo-400/40 blur-[1px] -mt-3 shadow-[0_0_25px_rgba(99,102,241,0.4)]" />
