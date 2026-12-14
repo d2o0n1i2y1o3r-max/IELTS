@@ -364,9 +364,7 @@
       if (!slug) return;
 
       jjkGroup = new THREE.Group();
-      const targetParent = headBone || currentModel;
-      targetParent.add(jjkGroup);
-      // Position relative to headBone (or model top if no headBone)
+      currentModel.add(jjkGroup);
       if (!headBone) jjkGroup.position.set(0, 1.62, 0);
 
       const hairColorMap = {
@@ -512,12 +510,20 @@
     });
 
     const clock = new THREE.Clock();
+    const _headPos = new THREE.Vector3();
+    const _headQuat = new THREE.Quaternion();
     function animate() {
       requestAnimationFrame(animate);
       const dt = clock.getDelta();
       if (mixer) mixer.update(dt);
       if (headBone) {
         headBone.rotation.y = THREE.MathUtils.lerp(headBone.rotation.y, mouseX * 0.25, 0.05);
+        if (jjkGroup) {
+          headBone.getWorldPosition(_headPos);
+          headBone.getWorldQuaternion(_headQuat);
+          jjkGroup.position.copy(_headPos);
+          jjkGroup.quaternion.copy(_headQuat);
+        }
       }
       controls.update();
       renderer.render(scene, camera);
