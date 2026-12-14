@@ -1,0 +1,43 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="navy-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F1D36" />
+      <stop offset="100%" stop-color="#070E1C" />
+    </linearGradient>
+    <linearGradient id="crimson-arc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F43F5E" />
+      <stop offset="100%" stop-color="#BE123C" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded dark-navy square (border-radius: 22% = 112.64px) with transparent outer corners -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#navy-bg)" />
+  <!-- Top-left white circular swoosh arc -->
+  <path
+    d="M 118 205 A 150 150 0 0 1 372 135"
+    stroke="#FFFFFF"
+    stroke-width="18"
+    stroke-linecap="round"
+    fill="none"
+    opacity="0.95"
+  />
+  <!-- Bottom-right crimson circular swoosh arc -->
+  <path
+    d="M 394 307 A 150 150 0 0 1 140 377"
+    stroke="url(#crimson-arc)"
+    stroke-width="18"
+    stroke-linecap="round"
+    fill="none"
+  />
+  <!-- Bold white "IELTS" and red "O" -->
+  <text
+    x="256"
+    y="286"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="108"
+    font-weight="900"
+    letter-spacing="-3"
+  >
+    <tspan fill="#FFFFFF">IELTS</tspan><tspan fill="#E11D48">O</tspan>
+  </text>
+</svg>

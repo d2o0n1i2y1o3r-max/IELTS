@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   description:
     'Realistic IELTS Speaking simulator with instant AI band score feedback, vocabulary upgrades, and Band 8.5+ rewrites.',
   icons: {
-    icon: '/favicon.svg',
-    apple: '/favicon.svg',
+    icon: '/favicon.svg?v=2',
+    apple: '/favicon.svg?v=2',
   },
   other: {
     google: 'notranslate',
