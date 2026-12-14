@@ -30,7 +30,19 @@ export default function WardrobePage() {
   const [rarityFilter, setRarityFilter] = useState<'all' | OutfitRarity>('all');
   const [userXp, setUserXp] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const [rotateY, setRotateY] = useState(0);
+  const [rotX, setRotX] = useState(6);
+  const [rotY, setRotY] = useState(0);
+  const [rotZ, setRotZ] = useState(0);
+  const [autoSpin, setAutoSpin] = useState(false);
+  const dragRef = React.useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!autoSpin) return;
+    const id = setInterval(() => {
+      setRotY((y) => (y + 2) % 360);
+    }, 30);
+    return () => clearInterval(id);
+  }, [autoSpin]);
 
   useEffect(() => {
     setWardrobe(getWardrobeState());
@@ -177,43 +189,128 @@ export default function WardrobePage() {
             </span>
           </div>
 
-          {/* 3D Interactive Stage */}
+          {/* 3D Interactive 360° XZ Stage (Drag or Sliders) */}
           <div
-            className="relative flex-1 w-full flex flex-col items-center justify-center py-6"
-            style={{ perspective: '900px' }}
+            className="relative flex-1 w-full flex flex-col items-center justify-center py-6 select-none cursor-grab active:cursor-grabbing touch-none"
+            style={{ perspective: '1000px' }}
+            onPointerDown={(e) => {
+              dragRef.current = { active: true, x: e.clientX, y: e.clientY };
+            }}
+            onPointerMove={(e) => {
+              if (!dragRef.current.active) return;
+              const dx = e.clientX - dragRef.current.x;
+              const dy = e.clientY - dragRef.current.y;
+              dragRef.current = { active: true, x: e.clientX, y: e.clientY };
+              setRotY((y) => (y + dx * 0.8 + 360) % 360);
+              setRotX((x) => Math.max(-45, Math.min(45, x - dy * 0.5)));
+            }}
+            onPointerUp={() => {
+              dragRef.current.active = false;
+            }}
+            onPointerLeave={() => {
+              dragRef.current.active = false;
+            }}
           >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.18),transparent_65%)] pointer-events-none" />
+            {/* Scanner corner brackets matching screenshot */}
+            <div className="absolute inset-4 pointer-events-none">
+              <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-white/60 rounded-tl-lg" />
+              <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-white/60 rounded-tr-lg" />
+              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-white/60 rounded-bl-lg" />
+              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-white/60 rounded-br-lg" />
+            </div>
+
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.22),transparent_65%)] pointer-events-none" />
             <div
-              className="transition-transform duration-300 ease-out"
+              className="transition-transform duration-75 ease-out relative"
               style={{
-                transform: `rotateY(${rotateY}deg) rotateX(4deg)`,
+                transform: `rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ}deg)`,
                 transformStyle: 'preserve-3d',
               }}
             >
-              <UzbekAvatar
-                loadout={wardrobe.loadout}
-                variant="full"
-                size={230}
-                className="drop-shadow-[0_24px_28px_rgba(0,0,0,0.75)]"
-              />
+              {/* 3D Depth Shadow Layer */}
+              <div
+                className="absolute inset-0 opacity-35 blur-[2px] pointer-events-none"
+                style={{ transform: 'translateZ(-14px) scale(0.98)' }}
+              >
+                <UzbekAvatar loadout={wardrobe.loadout} variant="full" size={230} />
+              </div>
+              <div style={{ transform: 'translateZ(12px)' }}>
+                <UzbekAvatar
+                  loadout={wardrobe.loadout}
+                  variant="full"
+                  size={230}
+                  className="drop-shadow-[0_24px_28px_rgba(0,0,0,0.75)]"
+                />
+              </div>
             </div>
             {/* 3D Podium */}
             <div className="w-48 h-6 rounded-[100%] bg-gradient-to-r from-indigo-500/30 via-sky-400/40 to-indigo-500/30 border border-indigo-400/40 blur-[1px] -mt-3 shadow-[0_0_25px_rgba(99,102,241,0.4)]" />
           </div>
 
-          {/* 3D Rotation Slider + Reset */}
-          <div className="w-full space-y-3">
-            <div className="flex items-center gap-3 bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 rounded-2xl">
-              <RotateCw className="w-4 h-4 text-indigo-400 shrink-0" />
-              <input
-                type="range"
-                min={-45}
-                max={45}
-                value={rotateY}
-                onChange={(e) => setRotateY(Number(e.target.value))}
-                className="w-full accent-indigo-500 cursor-pointer"
-              />
-              <span className="text-[11px] font-mono text-slate-400 w-10 text-right">{rotateY}°</span>
+          {/* 360° X/Y/Z Rotation Controls + Auto-spin */}
+          <div className="w-full space-y-2.5 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setAutoSpin((s) => !s)}
+                className={`px-3 py-1.5 rounded-xl font-black flex items-center gap-1.5 cursor-pointer ${
+                  autoSpin ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                <RotateCw className={`w-3.5 h-3.5 ${autoSpin ? 'animate-spin' : ''}`} />
+                {autoSpin ? '360° Aylanmoqda' : '360° Avto-aylantirish'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRotX(6);
+                  setRotY(0);
+                  setRotZ(0);
+                  setAutoSpin(false);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
+              >
+                Markazga
+              </button>
+            </div>
+
+            <div className="bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-2xl space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-indigo-400 w-6">Y:</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={360}
+                  value={Math.round(rotY)}
+                  onChange={(e) => setRotY(Number(e.target.value))}
+                  className="w-full accent-indigo-500 cursor-pointer"
+                />
+                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotY)}°</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-sky-400 w-6">X:</span>
+                <input
+                  type="range"
+                  min={-45}
+                  max={45}
+                  value={Math.round(rotX)}
+                  onChange={(e) => setRotX(Number(e.target.value))}
+                  className="w-full accent-sky-500 cursor-pointer"
+                />
+                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotX)}°</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-emerald-400 w-6">Z:</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={360}
+                  value={Math.round(rotZ)}
+                  onChange={(e) => setRotZ(Number(e.target.value))}
+                  className="w-full accent-emerald-500 cursor-pointer"
+                />
+                <span className="font-mono text-slate-400 w-9 text-right">{Math.round(rotZ)}°</span>
+              </div>
             </div>
 
             <button
