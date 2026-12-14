@@ -4,30 +4,23 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Sparkles,
+  Home,
+  CalendarCheck,
   Mic,
-  BookOpen as BookIcon,
+  BookOpen,
   History,
   Menu,
   X,
   PenTool,
   Headphones,
   User,
-  Bot,
   PhoneCall,
-  FileText,
   ShieldCheck,
-  ExternalLink,
   LogOut,
   GraduationCap,
   Settings,
-  Swords,
-  Trophy,
   Award,
-  Medal,
-  Gamepad2,
-  Wrench,
-  BookOpen,
+  BookMarked,
 } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
@@ -90,7 +83,7 @@ export default function Navbar() {
   }, [userProfile?.id]);
 
   const handleLogout = () => {
-    if (confirm("Hisobingizdan chiqmoqchimisiz?")) {
+    if (confirm('Are you sure you want to sign out?')) {
       logoutUser();
       setMobileMenuOpen(false);
       window.location.href = '/auth';
@@ -104,49 +97,39 @@ export default function Navbar() {
 
   const navSections = [
     {
-      title: 'ASOSIY',
+      title: 'MAIN',
       items: [
-        { href: '/auth', label: 'Mening profilim', icon: User },
-        { href: '/', label: t('nav.home') || 'Bosh sahifa', icon: Sparkles },
-        { href: '/learn', label: "Darslar va Mashqlar", icon: FileText },
-        { href: '/friends', label: "Do'stlar & Battle", icon: Swords },
-        { href: '/cups', label: 'Kuboklar', icon: Trophy },
-        { href: '/quests', label: 'Zadaniyalar', icon: Award },
-        { href: '/badges', label: 'Ikonkalar', icon: Medal },
-        { href: '/wardrobe', label: 'Garderob (3D)', icon: Sparkles },
-        { href: '/tools', label: 'Vositalar', icon: Wrench },
-        { href: '/guide', label: "Qo'llanma", icon: BookOpen },
+        { href: '/', label: 'Home', icon: Home },
+        { href: '/quests', label: 'Daily Study Plan', icon: CalendarCheck },
+        { href: '/history', label: 'History & Analytics', icon: History },
+        { href: '/badges', label: 'Achievements', icon: Award },
       ],
     },
     {
-      title: 'IELTS MODULLARI',
+      title: 'IELTS MODULES',
       items: [
-        { href: '/speaking', label: t('nav.practice') || 'Gapirish (Speaking)', icon: Mic },
-        { href: '/writing', label: t('nav.writing') || 'Yozish (Writing)', icon: PenTool },
-        { href: '/reading', label: t('nav.reading') || "O'qish (Reading)", icon: BookIcon },
-        { href: '/listening', label: t('nav.listening') || 'Tinglash (Listening)', icon: Headphones },
+        { href: '/speaking', label: 'Speaking', icon: Mic },
+        { href: '/writing', label: 'Writing', icon: PenTool },
+        { href: '/reading', label: 'Reading', icon: BookOpen },
+        { href: '/listening', label: 'Listening', icon: Headphones },
       ],
     },
     {
-      title: 'SUN\'IY INTELLEKT',
+      title: 'AI TUTOR',
       items: [
-        { href: '/ai-tutor', label: 'AI Ustoz (Katta Ekran)', icon: GraduationCap },
-        { href: '/mascot', label: 'AI Maskot', icon: Bot },
-        { href: '/voice-chat', label: 'Ovozli suhbat', icon: PhoneCall },
-        {
-          href: 'https://repititor-ai-1-htufczg17-doniyor.vercel.app/',
-          label: 'AI Repititor',
-          icon: ExternalLink,
-          external: true,
-        },
+        { href: '/ai-tutor', label: 'AI Examiner (Live)', icon: GraduationCap },
+        { href: '/voice-chat', label: 'Voice Conversation', icon: PhoneCall },
       ],
     },
     {
-      title: 'HISOB VA BOSHQARUV',
+      title: 'ACCOUNT & RESOURCES',
       items: [
-        { href: '/settings', label: 'Sozlamalar', icon: Settings },
-        { href: '/history', label: t('nav.history') || 'Tarix va Tahlil', icon: History },
-        ...(isAdminMode() ? [{ href: '/admin', label: 'Admin Panel', icon: ShieldCheck }] : []),
+        { href: '/guide', label: 'Study Guides', icon: BookMarked },
+        { href: '/auth', label: 'Profile', icon: User },
+        { href: '/settings', label: 'Settings', icon: Settings },
+        ...((userProfile as UserProfile & { role?: string })?.role === 'admin'
+          ? [{ href: '/admin', label: 'Admin Panel', icon: ShieldCheck }]
+          : []),
       ],
     },
   ];
@@ -179,6 +162,7 @@ export default function Navbar() {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Icon
+                      strokeWidth={1.5}
                       className={`w-4 h-4 flex-shrink-0 ${
                         isAuthPrompt
                           ? 'text-white'
@@ -264,7 +248,7 @@ export default function Navbar() {
             className="flex-1 min-w-0"
           >
             <p className="text-xs font-black text-sky-400 flex items-center gap-1.5">
-              💬 Telegram Habari — {toastMessage.fromName}
+              New Message — {toastMessage.fromName}
             </p>
             <p className="text-xs font-medium truncate text-slate-200 mt-0.5">{toastMessage.text}</p>
           </Link>
@@ -286,10 +270,7 @@ export default function Navbar() {
             <Logo size={30} />
             <div>
               <span className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
-                IELTSPrep
-                <span className="text-[10px] px-1.5 py-0.2 bg-brand-500/10 text-brand-600 dark:text-brand-400 rounded font-bold border border-brand-500/20">
-                  AI
-                </span>
+                IELTSO
               </span>
             </div>
           </Link>
@@ -313,7 +294,7 @@ export default function Navbar() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[115px]">
-                    {userProfile.name || userProfile.email || 'Foydalanuvchi'}
+                    {userProfile.name || userProfile.email || 'User'}
                   </p>
                   <p className="text-[10px] text-slate-500 capitalize">
                     {userProfile.isDemo ? 'Demo Mode' : userProfile.plan || 'Free'}
@@ -323,7 +304,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Hisobdan chiqish"
+                title="Sign out"
                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition"
               >
                 <LogOut className="w-4 h-4" />
@@ -338,7 +319,7 @@ export default function Navbar() {
         <Link href="/" className="flex items-center gap-2">
           <Logo size={28} />
           <span className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-            IELTSPrep
+            IELTSO
           </span>
         </Link>
 
@@ -373,7 +354,7 @@ export default function Navbar() {
               >
                 <Logo size={28} />
                 <span className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-                  IELTSPrep
+                  IELTSO
                 </span>
               </Link>
               <button
@@ -403,7 +384,7 @@ export default function Navbar() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
-                        {userProfile.name || userProfile.email || 'Foydalanuvchi'}
+                        {userProfile.name || userProfile.email || 'User'}
                       </p>
                       <p className="text-[10px] text-slate-500 capitalize">
                         {userProfile.isDemo ? 'Demo Mode' : userProfile.plan || 'Free'}
@@ -413,7 +394,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    title="Hisobdan chiqish"
+                    title="Sign out"
                     className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition"
                   >
                     <LogOut className="w-4 h-4" />

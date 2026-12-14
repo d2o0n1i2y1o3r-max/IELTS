@@ -6,11 +6,15 @@ import GlobalAITutor from '@/components/GlobalAITutor';
 import LayoutShell from '@/components/LayoutShell';
 
 export const metadata: Metadata = {
-  title: 'IELTSPrep — AI-Powered IELTS & CEFR Practice',
+  title: {
+    default: 'IELTSO — AI-Powered IELTS & CEFR Practice',
+    template: '%s | IELTSO',
+  },
   description:
-    'Practice IELTS Speaking, Writing, Reading, and Listening with real-time voice transcription and instant AI band score evaluation.',
+    'Realistic IELTS Speaking simulator with instant AI band score feedback, vocabulary upgrades, and Band 8.5+ rewrites.',
   icons: {
     icon: '/favicon.svg',
+    apple: '/favicon.svg',
   },
   other: {
     google: 'notranslate',

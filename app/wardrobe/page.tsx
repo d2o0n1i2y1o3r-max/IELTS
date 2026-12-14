@@ -58,15 +58,16 @@ export default function WardrobePage() {
     syncOutfitTo3D(wardrobe.loadout);
   }, [wardrobe.loadout]);
 
+  const [rotX, setRotX] = useState(6);
+  const [rotY, setRotY] = useState(0);
+  const [rotZ, setRotZ] = useState(0);
+
   useEffect(() => {
     iframeRef.current?.contentWindow?.postMessage(
       { type: 'SET_ROTATION', x: rotX, y: rotY, z: rotZ },
       '*'
     );
   }, [rotX, rotY, rotZ]);
-  const [rotX, setRotX] = useState(6);
-  const [rotY, setRotY] = useState(0);
-  const [rotZ, setRotZ] = useState(0);
   const [autoSpin, setAutoSpin] = useState(false);
   const dragRef = React.useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
 
