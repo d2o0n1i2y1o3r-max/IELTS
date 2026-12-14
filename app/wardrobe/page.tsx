@@ -227,7 +227,7 @@ export default function WardrobePage() {
           <div className="relative flex-1 w-full min-h-[380px] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
             <iframe
               ref={iframeRef}
-              src="/character3d.html?v=2"
+              src="/character3d.html?v=3"
               onLoad={() => syncOutfitTo3D(wardrobe.loadout)}
               title="3D Human Character Viewer"
               className="w-full h-[400px] border-0"
