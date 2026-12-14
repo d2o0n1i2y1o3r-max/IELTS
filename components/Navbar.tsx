@@ -21,6 +21,8 @@ import {
   Settings,
   Award,
   BookMarked,
+  Trophy,
+  FileText,
 } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
@@ -100,7 +102,9 @@ export default function Navbar() {
       title: 'MAIN',
       items: [
         { href: '/', label: 'Home', icon: Home },
+        { href: '/learn', label: 'Lessons & Practice', icon: FileText },
         { href: '/study-plan', label: 'Daily Study Plan', icon: CalendarCheck },
+        { href: '/cups', label: 'Cups', icon: Trophy },
         { href: '/achievements', label: 'Achievements', icon: Award },
         { href: '/history', label: 'History & Analytics', icon: History },
       ],
