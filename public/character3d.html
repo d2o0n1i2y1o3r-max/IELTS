@@ -240,10 +240,10 @@
           mixer = new THREE.AnimationMixer(currentModel);
           actions = {};
           gltf.animations.forEach((clip) => {
-            actions[clip.name] = mixer.clipAction(clip);
+            actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
           });
 
-          const firstClip = actions['Idle'] || Object.values(actions)[0];
+          const firstClip = actions['idle'] || Object.values(actions)[0];
           if (firstClip) {
             activeAction = firstClip;
             activeAction.play();
@@ -252,8 +252,8 @@
         },
         undefined,
         () => {
-          if (url !== 'https://threejs.org/examples/models/gltf/Soldier.glb') {
-            loadCharacter('https://threejs.org/examples/models/gltf/Soldier.glb');
+          if (url !== 'https://threejs.org/examples/models/gltf/Xbot.glb') {
+            loadCharacter('https://threejs.org/examples/models/gltf/Xbot.glb');
           } else {
             statusEl.textContent = 'Could not load remote GLB. Drop a local .GLB file!';
           }
@@ -261,14 +261,15 @@
       );
     }
 
-    loadCharacter('https://threejs.org/examples/models/gltf/Soldier.glb');
+    loadCharacter('https://threejs.org/examples/models/gltf/Xbot.glb');
 
     // Animation Crossfade
     document.querySelectorAll('.anim-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const target = actions[btn.dataset.anim] || Object.values(actions)[0];
+        const key = (btn.dataset.anim || '').toLowerCase();
+        const target = actions[key] || Object.values(actions)[0];
         if (target && target !== activeAction) {
           if (activeAction) activeAction.fadeOut(0.3);
           target.reset().fadeIn(0.3).play();
